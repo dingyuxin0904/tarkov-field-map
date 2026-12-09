@@ -4,6 +4,8 @@ A local-first interactive map of Factory for route planning and post-raid
 review. Explore four floors, focus on landmarks, save personal pins and place
 a single capture on the plan using its filename.
 
+[Development progress and map interface research](./PROGRESS.md)
+
 ## Run locally
 
 Use Node.js 22.12 or later. Install the locked dependencies and start the local
