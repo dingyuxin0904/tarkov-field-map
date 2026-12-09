@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#182923">
+  <title>Factory · Tarkov Field Map</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./app.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand"><span class="brand-symbol" aria-hidden="true">⌖</span> Tarkov Field Map</div>
+    <button id="review-button" class="accent" type="button">Review capture <span aria-hidden="true">↗</span></button>
+  </header>
+  <main>
+    <aside class="panel" aria-label="Map details">
+      <section class="intro">
+        <p class="kicker">Escape from Tarkov</p>
+        <h1>Factory</h1>
+        <p class="subtle">Industrial complex · 4 levels</p>
+      </section>
+      <section>
+        <h2>Floor plan</h2>
+        <div class="floor-picker" id="floors" role="group" aria-label="Select floor"></div>
+        <p class="floor-caption" id="floor-name">Ground floor</p>
+      </section>
+      <section>
+        <h2>Landmarks <span class="count" id="landmark-count"></span></h2>
+        <ul class="landmarks" id="landmarks"></ul>
+      </section>
+      <section class="capture">
+        <h2>Last capture</h2>
+        <p id="capture-time">No capture selected</p>
+        <dl class="coords"><div><dt>X</dt><dd id="coord-x">—</dd></div><div><dt>Y</dt><dd id="coord-y">—</dd></div><div><dt>Z</dt><dd id="coord-z">—</dd></div></dl>
+        <button type="button" class="link-button" id="locate" disabled>Locate capture ↗</button>
+      </section>
+    </aside>
+    <section class="map-frame" aria-label="Interactive Factory floor plan">
+      <div class="map-heading"><span class="live-dot"></span><span id="map-floor">Ground floor</span></div>
+      <svg id="chart" viewBox="-10 -10 152 162" role="img" aria-label="Factory floor plan" tabindex="0">
+        <g id="art"></g><g id="labels"></g><g id="pins"></g><g id="fix"></g>
+      </svg>
+      <div class="tools" role="group" aria-label="Map controls">
+        <button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+        <button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+        <button id="fit" aria-label="Fit map" title="Fit map">⌗</button>
+      </div>
+      <div class="map-actions">
+        <button id="pin-mode" type="button" aria-pressed="false">＋ Place pin</button>
+        <button id="undo-pin" type="button" disabled>Undo pin</button>
+      </div>
+      <div class="map-footer"><span id="map-status" role="status">Loading floor plan…</span><a href="./CREDITS.md" target="_blank" rel="noopener">Map credits ↗</a></div>
+    </section>
+  </main>
+  <dialog id="review">
+    <form id="capture-form">
+      <div class="dialog-title"><h2>Review a capture</h2><button type="button" id="close" aria-label="Close dialog">×</button></div>
+      <p>Choose a saved Factory screenshot after a raid, or paste its filename. Only the filename is used, on this device.</p>
+      <label for="filename">Screenshot filename</label>
+      <input type="text" id="filename" placeholder="YYYY-MM-DD[HH-MM]_…" autocomplete="off" spellcheck="false">
+      <div class="input-actions"><label for="file" class="file-label">Choose PNG…</label><input id="file" type="file" accept=".png,image/png"><button id="sample" type="button" class="link-button">Use sample</button></div>
+      <p id="error" role="alert"></p>
+      <button type="submit" class="accent">Show on Factory map</button>
+    </form>
+  </dialog>
+</body>
+</html>

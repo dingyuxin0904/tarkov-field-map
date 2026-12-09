@@ -1,0 +1,12 @@
+{
+  "name": "tarkov-field-map",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A local-first Factory map for planning and post-raid screenshot review.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,12 @@
+node_modules/
+coverage/
+.env
+.env.*
+*.log
+screenshots/
+*.png
+*.jpg
+*.jpeg
+*.webp
+.DS_Store
+Thumbs.db
