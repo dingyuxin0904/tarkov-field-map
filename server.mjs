@@ -12,7 +12,7 @@ const types = {
 export function createMapServer() {
   const files = new Map([
     ["/", "index.html"], ["/index.html", "index.html"], ["/factory.svg", "factory.svg"],
-    ["/CREDITS.md", "CREDITS.md"], ["/MAP-LICENSE.md", "MAP-LICENSE.md"],
+    ["/CREDITS.md", "CREDITS.md"], ["/CREDITS.zh-CN.md", "CREDITS.zh-CN.md"], ["/MAP-LICENSE.md", "MAP-LICENSE.md"],
   ]);
   for (const entry of readdirSync(new URL("assets/", dist), { withFileTypes: true })) {
     if (entry.isFile() && /^[\w.-]+\.(js|css)$/.test(entry.name)) {

@@ -8,6 +8,8 @@ button:disabled { cursor: default; opacity: .5; }
 .masthead { height: 66px; padding: 0 clamp(18px, 3vw, 46px); display: flex; align-items: center; justify-content: space-between; background: var(--dark); color: #f5f3e8; border-bottom: 1px solid #526354; }
 .brand { font-weight: 650; letter-spacing: -.04em; font-size: 22px; display: flex; align-items: center; gap: 11px; }
 .brand-symbol { color: var(--lime); font-size: 34px; line-height: 1; }
+.header-actions { display: flex; align-items: center; gap: 12px; }
+.header-actions select { font: inherit; color: var(--ink); background: #f3f0e6; padding: 6px; border: 1px solid var(--rule); border-radius: 4px; }
 button { border: 1px solid var(--rule); border-radius: 4px; background: transparent; color: inherit; }
 .accent { background: var(--lime); color: var(--dark); border: 0; padding: 10px 15px; font-weight: 650; }
 .accent:hover { background: #f3fbb0; }
@@ -74,4 +76,8 @@ dialog label { font-size: 13px; font-weight: 650; }
   .panel { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 22px 16px; padding: 20px; }
   .panel section + section { margin: 0; padding: 0; border: 0; }
   .map-footer { font-size: 10px; }
+}
+@media(max-width: 470px) {
+  .masthead { height: auto; min-height: 56px; flex-wrap: wrap; gap: 6px 12px; padding-block: 8px; }
+  .header-actions { margin-left: auto; gap: 8px; }
 }

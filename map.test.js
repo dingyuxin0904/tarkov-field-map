@@ -51,11 +51,11 @@ test("serves the interactive map, all floor layers and attribution", async () =>
   const page = await fetch(url);
   assert.equal(page.status, 200);
   const html = await page.text();
-  assert.match(html, /lang="en"/);
+  assert.match(html, /lang="zh-CN"/);
   const assets = [...html.matchAll(/(?:href|src)="(\.\/[^"]+)"/g)].map((match) => match[1]);
   assert.ok(assets.some(file => file.startsWith("./assets/") && file.endsWith(".js")));
   assert.ok(assets.some(file => file.startsWith("./assets/") && file.endsWith(".css")));
-  for (const file of [...assets, "./CREDITS.md", "./MAP-LICENSE.md"]) {
+  for (const file of [...assets, "./CREDITS.md", "./CREDITS.zh-CN.md", "./MAP-LICENSE.md"]) {
     assert.equal((await fetch(new URL(file, url))).status, 200, file);
   }
   const svgResponse = await fetch(url + "/factory.svg");

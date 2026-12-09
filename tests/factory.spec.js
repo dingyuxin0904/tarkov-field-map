@@ -2,8 +2,53 @@ import { expect, test } from "@playwright/test";
 
 async function openMap(page) {
   await page.goto("/");
+  await page.getByRole("combobox").selectOption("en");
   await expect(page.getByRole("status")).toHaveText("Drag to pan · Scroll to zoom");
 }
+
+test("switches map labels in place and remembers the language after reload", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  await expect(page).toHaveTitle("工厂 · 塔科夫战术地图");
+  await expect(page.getByRole("heading", { name: "工厂", exact: true })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "界面语言" })).toHaveValue("zh-CN");
+  await page.getByRole("button", { name: "地下隧道" }).click();
+  await page.getByRole("button", { name: "添加标记" }).click();
+  await page.locator("#chart").press("Enter");
+  await page.getByRole("button", { name: "地坑" }).click();
+  await expect(page.getByRole("status")).toHaveText("地坑 · 地下隧道");
+  await expect(page.locator("#labels text")).toContainText(["地坑", "地下藏匿点"]);
+  await expect(page.locator("#pins title")).toHaveText("标记 1");
+  await page.getByRole("combobox").selectOption("en");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page).toHaveTitle("Factory · Tarkov Field Map");
+  await expect(page.getByRole("status")).toHaveText("Pit · Tunnels");
+  await expect(page.locator("#pins title")).toHaveText("Pin 1");
+  await expect(page.getByRole("img", { name: "Factory floor plan · Tunnels" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("combobox", { name: "Language" })).toHaveValue("en");
+  await page.getByRole("combobox").selectOption("zh-CN");
+  await page.reload();
+  await expect(page.getByRole("combobox", { name: "界面语言" })).toHaveValue("zh-CN");
+});
+
+test("reviews screenshots and explains invalid filenames in Chinese", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "查看截图位置" }).click();
+  const dialog = page.getByRole("dialog", { name: "查看截图位置" });
+  const submit = dialog.getByRole("button", { name: "在工厂地图上显示" });
+  await dialog.getByLabel("截图文件名").fill("inventory.png");
+  await submit.click();
+  await expect(dialog.getByRole("alert")).toContainText("未识别到对局坐标");
+  await dialog.getByRole("button", { name: "使用示例" }).click();
+  await submit.click();
+  await expect(page.locator("#capture-time")).toContainText("示例");
+  await expect(page.getByRole("status")).toHaveText("截图时间 14:28 · 一层");
+  await page.getByRole("combobox").selectOption("en");
+  await expect(page.getByRole("status")).toHaveText("Capture at 14:28 · Ground floor");
+  await expect(page.locator("#fix circle")).toHaveCount(2);
+});
 
 test("switches SVG floors and navigates with landmarks, pointer and keyboard", async ({ page }) => {
   await openMap(page);

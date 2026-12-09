@@ -19,6 +19,8 @@ Set the `PORT` environment variable to choose another port.
 
 ## Explore the map
 
+- The interface opens in Simplified Chinese. Select **English** or **简体中文**
+  in the header to switch languages. The browser remembers the selection.
 - Select a floor or a landmark in the sidebar. Drag to pan and scroll to zoom.
   When the map has keyboard focus, use the arrows, plus, minus and Home.
 - Choose **Place pin**, then click the plan or press Enter to pin the center

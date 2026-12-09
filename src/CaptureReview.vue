@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from "vue";
 import { containsPosition, readCapture } from "../map.js";
+import { t } from "./language.js";
 
 const emit = defineEmits(["capture"]);
 const sample = "2026-01-12[14-28]_21.00, 1.50, 39.00_0, 0, 0, 1_15.00 (0).png";
@@ -44,19 +45,19 @@ defineExpose({ open });
   <dialog id="review" ref="dialog" aria-labelledby="review-title">
     <form id="capture-form" @submit.prevent="submit">
       <div class="dialog-title">
-        <h2 id="review-title">Review a capture</h2>
-        <button id="close" type="button" aria-label="Close dialog" @click="dialog.close()">×</button>
+        <h2 id="review-title">{{ t("Review a capture") }}</h2>
+        <button id="close" type="button" :aria-label="t('Close dialog')" @click="dialog.close()">×</button>
       </div>
-      <p>Choose a saved Factory screenshot after a raid, or paste its filename. Only the filename is used, on this device.</p>
-      <label for="filename">Screenshot filename</label>
+      <p>{{ t("Choose a saved Factory screenshot after a raid, or paste its filename. Only the filename is used, on this device.") }}</p>
+      <label for="filename">{{ t("Screenshot filename") }}</label>
       <input id="filename" ref="input" v-model="filename" type="text" placeholder="YYYY-MM-DD[HH-MM]_…" autocomplete="off" spellcheck="false">
       <div class="input-actions">
-        <label for="file" class="file-label">Choose PNG…</label>
+        <label for="file" class="file-label">{{ t("Choose PNG…") }}</label>
         <input id="file" type="file" accept=".png,image/png" @change="chooseFile">
-        <button id="sample" type="button" class="link-button" @click="setFilename(sample)">Use sample</button>
+        <button id="sample" type="button" class="link-button" @click="setFilename(sample)">{{ t("Use sample") }}</button>
       </div>
-      <p id="error" role="alert">{{ error }}</p>
-      <button type="submit" class="accent">Show on Factory map</button>
+      <p id="error" role="alert">{{ t(error) }}</p>
+      <button type="submit" class="accent">{{ t("Show on Factory map") }}</button>
     </form>
   </dialog>
 </template>
