@@ -6,10 +6,12 @@ a single capture on the plan using its filename.
 
 ## Run locally
 
-Use Node.js 22 or later. There are no package dependencies.
+Use Node.js 22.12 or later. Install the locked dependencies and start the local
+production build.
 
 ```sh
-node server.mjs
+npm ci
+npm start
 ```
 
 Open [the local map](http://127.0.0.1:4173). The server binds to loopback.
@@ -51,18 +53,36 @@ and [game license agreement](https://www.escapefromtarkov.com/legals/license_agr
 
 ## Development
 
+The interface uses Vue 3 single-file components and Vite. Start a local
+development server with hot reload, or build the static site into `dist/`.
+
 ```sh
-node --test
+npm run dev
+npm run build
 ```
 
-`map.js` contains the filename parser and Factory projection. `app.js`
-connects those functions to the browser. `server.mjs` serves an explicit asset
-list. Tests cover filename validation, floor boundaries, map alignment and
-HTTP behavior. Keep changes, tests, documentation and commit messages in
-English. Use focused commits such as `fix: preserve the last valid capture`.
+The build includes the Factory artwork and its attribution. A static web
+server can serve the files directly. `server.mjs` previews the build locally
+on the same origin as earlier releases, so existing browser pins remain available.
+
+`map.js` contains the filename parser and Factory projection.
+`src/App.vue` coordinates map state, floor selection and local pins.
+`src/useMapViewport.js` handles pointer, wheel and keyboard navigation.
+
+Run the production asset and coordinate tests, then the browser regression suite.
+
+```sh
+npm test
+npx playwright install chromium
+npm run test:browser
+```
+
+GitHub Actions runs both suites on pushes and pull requests. Keep changes,
+tests, documentation and commit messages in English. Use focused commits
+such as `fix: preserve the last valid capture`.
 
 ## Attribution
 
 The bundled SVG is licensed for noncommercial use under CC BY-NC-SA 4.0.
-See [map credits and source revisions](./CREDITS.md) and the
-[map license](./MAP-LICENSE.md).
+See [map credits and source revisions](./public/CREDITS.md) and the
+[map license](./public/MAP-LICENSE.md).

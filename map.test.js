@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { once } from "node:events";
+import { build } from "vite";
 import { readCapture, project, unproject, containsPosition, floorAt, width, height, floors, landmarks } from "./map.js";
 import { createMapServer } from "./server.mjs";
 
@@ -36,6 +37,7 @@ test("assigns boundary heights to the higher floor", () => {
 let server;
 let url;
 before(async () => {
+  await build({ logLevel: "silent" });
   server = createMapServer();
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -51,7 +53,9 @@ test("serves the interactive map, all floor layers and attribution", async () =>
   const html = await page.text();
   assert.match(html, /lang="en"/);
   const assets = [...html.matchAll(/(?:href|src)="(\.\/[^"]+)"/g)].map((match) => match[1]);
-  for (const file of [...assets, "./map.js", "./MAP-LICENSE.md"]) {
+  assert.ok(assets.some(file => file.startsWith("./assets/") && file.endsWith(".js")));
+  assert.ok(assets.some(file => file.startsWith("./assets/") && file.endsWith(".css")));
+  for (const file of [...assets, "./CREDITS.md", "./MAP-LICENSE.md"]) {
     assert.equal((await fetch(new URL(file, url))).status, 200, file);
   }
   const svgResponse = await fetch(url + "/factory.svg");
@@ -62,7 +66,7 @@ test("serves the interactive map, all floor layers and attribution", async () =>
 });
 
 test("exposes only the public map assets and read-only requests", async () => {
-  for (const file of ["/.git/config", "/.env", "/server.mjs", "/screenshots/raid.png", "/missing"]) {
+  for (const file of ["/.git/config", "/.env", "/server.mjs", "/src/App.vue", "/package-lock.json", "/screenshots/raid.png", "/missing"]) {
     assert.equal((await fetch(url + file)).status, 404);
   }
   assert.equal((await fetch(url, { method: "POST" })).status, 405);

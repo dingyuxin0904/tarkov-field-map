@@ -1,37 +1,42 @@
 import { createServer } from "node:http";
+import { readdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
+import { build } from "vite";
 
-const files = new Map([
-  ["/", ["index.html", "text/html"]],
-  ["/index.html", ["index.html", "text/html"]],
-  ["/app.css", ["app.css", "text/css"]],
-  ["/app.js", ["app.js", "text/javascript"]],
-  ["/map.js", ["map.js", "text/javascript"]],
-  ["/factory.svg", ["factory.svg", "image/svg+xml"]],
-  ["/CREDITS.md", ["CREDITS.md", "text/plain"]],
-  ["/MAP-LICENSE.md", ["MAP-LICENSE.md", "text/plain"]]
-]);
+const dist = new URL("./dist/", import.meta.url);
+const types = {
+  html: "text/html", css: "text/css", js: "text/javascript", svg: "image/svg+xml", md: "text/plain",
+};
 
 export function createMapServer() {
+  const files = new Map([
+    ["/", "index.html"], ["/index.html", "index.html"], ["/factory.svg", "factory.svg"],
+    ["/CREDITS.md", "CREDITS.md"], ["/MAP-LICENSE.md", "MAP-LICENSE.md"],
+  ]);
+  for (const entry of readdirSync(new URL("assets/", dist), { withFileTypes: true })) {
+    if (entry.isFile() && /^[\w.-]+\.(js|css)$/.test(entry.name)) {
+      files.set("/assets/" + entry.name, "assets/" + entry.name);
+    }
+  }
+
   return createServer(async (request, response) => {
-    const route = request.url.split("?")[0];
-    const asset = files.get(route);
     if (request.method !== "GET" && request.method !== "HEAD") {
       response.writeHead(405, { Allow: "GET, HEAD" }).end();
       return;
     }
-    if (!asset) {
+    const file = files.get(request.url.split("?")[0]);
+    if (!file) {
       response.writeHead(404).end();
       return;
     }
     try {
-      const body = await readFile(new URL(asset[0], import.meta.url));
+      const body = await readFile(new URL(file, dist));
       response.writeHead(200, {
-        "Content-Type": asset[1] + "; charset=utf-8",
+        "Content-Type": types[file.split(".").at(-1)] + "; charset=utf-8",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "no-referrer",
-        "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+        "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
       });
       response.end(request.method === "HEAD" ? undefined : body);
     } catch {
@@ -41,6 +46,7 @@ export function createMapServer() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await build();
   const port = Number(process.env.PORT || 4173);
   const server = createMapServer();
   server.on("error", (error) => {
