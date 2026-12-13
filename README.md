@@ -74,6 +74,9 @@ times only when multiple filenames have the same capture time.
 In **Review capture**, click **Set shortcut** and press a key such as F8
 or Shift + R. The browser remembers this choice. With the main map or
 floating map focused after a raid, press the shortcut for one more scan.
+The map recenters on the newest valid position, even when the capture
+is unchanged. A brief message identifies the result, date, time and floor.
+If the scan finds no valid screenshot, the previous point stays in place.
 It ignores typing, open dialogs and held-key repeats. If the game has focus,
 the map receives no key event. No global keyboard listener is installed.
 Use **Remove shortcut** to clear the saved key.

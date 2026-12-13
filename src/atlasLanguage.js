@@ -7,7 +7,7 @@ export const atlasLanguage = {
   "Show the review point on the floating map": "在悬浮地图同步显示复盘点",
   "After the raid, focus either map and press once to review the latest capture.":
     "对局结束后，点击主地图或悬浮地图，再按快捷键复盘最新截图。",
-  "Review": "复盘", "Review refreshed.": "已刷新截图复盘。",
+  "Review": "复盘", "Located latest capture": "已定位最新截图", "Already at latest position": "已是最新位置",
   "Shortcut saved for this page only.": "快捷键仅在当前页面有效。",
   "Select a screenshot folder in the main map first.": "请先在主地图选择截图目录。",
   "Doors & passages": "门与通道", "Schematic": "局部示意图", "Passage sketch": "通道示意",

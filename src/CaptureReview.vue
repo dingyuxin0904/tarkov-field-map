@@ -7,7 +7,7 @@ import { mapName } from "./catalog.js";
 import { t } from "./language.js";
 import { isReviewRequest, loadShortcut, saveShortcut, shortcutCode, shortcutLabel } from "./reviewShortcut.js";
 
-const emit = defineEmits(["capture", "notice"]);
+const emit = defineEmits(["capture", "latest", "notice"]);
 const share = defineModel("share", { type: Boolean, default: false });
 const shortcut = ref(loadShortcut());
 const recording = ref(false);
@@ -66,13 +66,14 @@ function cancelScan() {
 }
 onUnmounted(cancelScan);
 
-function showBatch(files) {
+function showBatch(files, fromShortcut = false) {
   const batch = reviewBatch(files, map);
   if (!batch.entries.length) {
     error.value = batch.outside ? "No captures within this map." : "No valid raid screenshots found.";
     return;
   }
-  emit("capture", batch.entries[0], batch);
+  if (fromShortcut) emit("latest", batch);
+  else emit("capture", batch.entries[0], batch);
   filename.value = "";
   if (dialog.value.open) dialog.value.close();
 }
@@ -92,7 +93,7 @@ async function scan(choose) {
     if (signal.aborted) return;
     folder.value = selected;
     const files = await folderSnapshot(selected, signal);
-    if (!signal.aborted) showBatch(files);
+    if (!signal.aborted) showBatch(files, fromShortcut);
   } catch (cause) {
     if (!signal.aborted && cause.name !== "AbortError") {
       folder.value = null;
@@ -101,7 +102,7 @@ async function scan(choose) {
   } finally {
     if (!signal.aborted) {
       busy.value = false;
-      if (fromShortcut) emit("notice", error.value || "Review refreshed.");
+      if (fromShortcut && error.value) emit("notice", error.value);
     }
   }
 }

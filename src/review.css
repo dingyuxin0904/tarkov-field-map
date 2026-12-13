@@ -30,6 +30,10 @@
   white-space: nowrap; font: 13px var(--mono); z-index: 2;
 }
 .batch-bar strong { color: var(--gold); }
+.workspace:has(.batch-bar) .toast, .reference-chart .toast {
+  width: max-content; text-align: center; text-wrap: balance;
+}
+.workspace:has(.batch-bar) .toast { bottom: 116px; }
 @media (max-width:1050px) {
   .reference-toggle span { display: none; }
   .reference-toggle { padding: 0 7px; }
@@ -37,6 +41,7 @@
 @media (max-width:760px) {
   .batch-bar { bottom: 14px; font-size: 12px; padding: 5px; gap: 3px; }
   .workspace:has(.batch-bar) .scale { display: none; }
+  .workspace:has(.batch-bar) .toast { bottom: 76px; }
   .header-actions { gap: 6px; }
 }
 @media (max-width:530px) {

@@ -184,6 +184,8 @@ test("shared post-raid captures follow the selected floor and clear in both wind
   await pip.locator(".reference-chart").press("F8");
   await expect(page.locator("#coord-x")).toHaveText("25.00");
   await expect(pip.locator(".review-focus")).toContainText("11:24");
+  await expect(pip.locator(".toast")).toContainText("已定位最新截图");
+  await expect(pip.locator(".toast")).toContainText("11:24");
   await expect(pip.locator("select").first()).toHaveValue("0");
   await expect(pip.locator("#fix")).toBeVisible();
   await page.locator(".batch-bar button").first().click();
@@ -192,4 +194,34 @@ test("shared post-raid captures follow the selected floor and clear in both wind
   await page.locator(".batch-bar button").last().press("Enter");
   await expect(pip.locator("#fix, .review-focus")).toHaveCount(0);
   await expect(page.locator("#fix")).toHaveCount(0);
+});
+
+test("shortcut restores the newest valid position even without a newer file", async ({ page }) => {
+  await provideDirectory(page);
+  await page.goto("/");
+  await page.locator("#review-button").click();
+  await page.locator("#review-key").click();
+  await page.keyboard.press("F8");
+  await page.locator("#choose-folder").click();
+  const chart = page.locator("#chart");
+  const feedback = page.locator(".workspace > .toast");
+  await expect(page.locator("#fix")).toBeVisible();
+  const initial = await page.locator(".plan").getAttribute("viewBox");
+  await chart.press("ArrowLeft");
+  await expect(page.locator(".plan")).not.toHaveAttribute("viewBox", initial);
+  await chart.press("F8");
+  await expect(feedback).toContainText("已是最新位置");
+  await expect(feedback).toContainText("11:12");
+  await expect(page.locator(".plan")).toHaveAttribute("viewBox", initial);
+
+  // Two different positions within one minute must still move the marker.
+  await page.evaluate(name => window.entries.push(name), filename(12, 32).replace("11-12", "11-12-32"));
+  await chart.press("F8");
+  await expect(page.locator("#coord-x")).toHaveText("32.00");
+  await expect(feedback).toContainText("已定位最新截图");
+  await expect(feedback).toContainText("一层");
+  await page.evaluate(() => { window.entries = ["invalid.png"]; });
+  await chart.press("F8");
+  await expect(feedback).toContainText("没有找到带有效坐标的游戏截图");
+  await expect(page.locator("#coord-x")).toHaveText("32.00");
 });

@@ -46,6 +46,9 @@ const documentFullscreen = document.fullscreenEnabled;
 const ready = ref(false);
 const tileStatus = ref("");
 const notice = ref("");
+const located = "Located latest capture";
+const unchangedPosition = "Already at latest position";
+const showingReviewNotice = computed(() => notice.value === located || notice.value === unchangedPosition);
 let timer;
 const {
   view, maxZoom, zoom, fit, frameLevel, focusPoint, zoomBy, wheel, start, move, end, keydown,
@@ -67,6 +70,10 @@ const planBox = computed(() => {
 const wallWidth = computed(() => Math.min(0.6, 0.2 + 1 / view.value.scale));
 const scaleDistance = computed(() => [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(n => n * view.value.scale >= 44) || 1000);
 const status = computed(() => {
+  if (showingReviewNotice.value && capture.value) {
+    const { date, time, floor } = capture.value;
+    return [t(notice.value), date, time, t(floors[floor].name)].join(" · ");
+  }
   if (notice.value) return t(notice.value);
   if (!ready.value) return t("Loading floor plan…");
   if (placingPin.value) return t("Click the plan to place a pin. Esc cancels.");
@@ -156,7 +163,19 @@ function selectPoint(item) {
   focusPoint(item);
 }
 
+function reviewLatest(series) {
+  const latest = series.entries[0];
+  const previous = capture.value;
+  const unchanged = previous && !previous.sample &&
+    ["date", "time", "x", "y", "z"].every(key => previous[key] === latest[key]);
+  // Recenter even if the same capture is already selected. The user may
+  // have moved either camera or switched floors since the previous scan.
+  reviewCapture(latest, series);
+  notify(unchanged ? unchangedPosition : located);
+}
+
 function reviewCapture(value, series = null, index = 0) {
+  if (showingReviewNotice.value) notice.value = "";
   batch.value = series;
   batchIndex.value = index;
   capture.value = { ...value, floor: floorAt(value), id: "capture", name: "Last capture", kind: "capture" };
@@ -166,6 +185,7 @@ function reviewCapture(value, series = null, index = 0) {
 }
 
 function clearBatch() {
+  if (showingReviewNotice.value) notice.value = "";
   if (selected.value?.kind === "capture") selected.value = null;
   batch.value = capture.value = null;
   emit("capture", null);
@@ -237,7 +257,7 @@ onUnmounted(() => {
     <MapPicker />
     <div class="header-actions">
       <ReferenceButton :initial-floor="selectedFloor" :initial-faction="faction" @notice="notify"
-        :capture="shareReview ? capture : null" :notice="notice" @shortcut="review?.handleShortcut($event)" />
+        :capture="shareReview ? capture : null" :notice="shareReview && notice ? status : notice" @shortcut="review?.handleShortcut($event)" />
       <button id="review-button" class="primary" :title="t('Post-raid review')" @click="review.open()"><ScanLine :size="17" />{{ t("Review capture") }}</button>
       <span class="divider"></span>
       <label class="language">
@@ -334,5 +354,5 @@ onUnmounted(() => {
       <div v-if="displayed.tiles && tileStatus" class="tile-warning" role="status">{{ t(tileStatus) }}</div>
     </section>
   </main>
-  <CaptureReview ref="review" v-model:share="shareReview" @capture="reviewCapture" @notice="notify" />
+  <CaptureReview ref="review" v-model:share="shareReview" @capture="reviewCapture" @latest="reviewLatest" @notice="notify" />
 </template>

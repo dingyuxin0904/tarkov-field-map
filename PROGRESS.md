@@ -2,6 +2,15 @@
 
 ## 2026-12-13
 
+### Latest position feedback
+
+- Updated the review shortcut to distinguish a changed position from the
+  last displayed capture. Both outcomes recenter the map and show the date,
+  time and floor. Optional floating review follows the same selection.
+- Added browser coverage for a panned view, a second capture within the
+  same minute, a failed scan and the floating view's update message.
+- Passed 18 Node tests and 27 browser tests using synthetic captures.
+
 ### Focused shortcut and optional post-raid markers
 
 - Added a locally saved review shortcut for either focused map document.
