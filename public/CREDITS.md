@@ -1,5 +1,47 @@
 # Map credits
 
+## Additional locations
+
+Shebuka and the [Tarkov.dev SVG Maps contributors](https://github.com/the-hideout/tarkov-dev-svg-maps/tree/5a8b6115d1c0cf56f2ebaac1a96fa5ae3074d178)
+created the plans for Customs, Ground Zero, Interchange, The Lab, Lighthouse,
+Reserve, Shoreline, Streets of Tarkov, Terminal and Woods. The local copies use
+location filenames and normalized whitespace. The viewer adjusts scale, colors,
+stroke widths, floor visibility and opacity. These SVG plans and adaptations
+retain [CC BY-NC-SA 4.0](./MAP-LICENSE.md) and the
+[upstream usage conditions](https://github.com/the-hideout/tarkov-dev-svg-maps/blob/5a8b6115d1c0cf56f2ebaac1a96fa5ae3074d178/README.md).
+
+The 2026-12-13 import uses the [Tarkov.dev map configuration](https://github.com/the-hideout/tarkov-dev/blob/a2e6f5a1505ed725ca55620ce41c363d6f4ecded/src/data/maps.json)
+for dimensions, rotations, floor ranges, tile references and landmarks.
+The MIT notice below applies to this configuration. [Tarkov.dev data](https://json.tarkov.dev/regular/maps)
+provides the exit centers, sides, transits, locks and possible loot positions.
+The viewer combines public English and Chinese labels with local translations.
+See [the input list](https://github.com/dingyuxin0904/tarkov-field-map/blob/main/scripts/README.md) in the source repository.
+
+Online floor imagery is served by [Tarkov.dev](https://tarkov.dev/).
+Its configuration credits [TarkovBOT.eu](https://tarkovbot.eu/) for Icebreaker,
+Tarkov.dev for The Lab and The Labyrinth, and Shebuka for Customs and Reserve.
+The browser requests visible tiles directly. The bundled SVG license applies
+only to the vector plans and their adaptations. Online images remain with their
+respective authors.
+
+- We combined nearby same-name exit triggers and retained separate side
+  centers where available. Three unrelated out-of-bounds exits in the Ground
+  Zero source are excluded. A few valid exits lie just beyond a plan boundary.
+  The [Lab](https://escapefromtarkov.fandom.com/wiki/The_Lab) displays PMC access.
+- [Terminal](https://escapefromtarkov.fandom.com/wiki/Terminal) has a story
+  exit. Its marker uses the pier door lock because the snapshot lacks the
+  boarding trigger.
+- The 16 Icebreaker decks use an estimated 185 m square and height bands.
+  The Lab and Customs level 3 fall back to older, partial SVG plans on a tile
+  error. Alignment on the fallback Lab drawing is approximate.
+- We constrained the Shoreline upper levels to the resort and corrected
+  the Scav Checkpoint and helipad elevation assignments. Ramps, hills,
+  stacked decks and interiors may still have floor mismatches. The additional
+  plans have no separate hand-reviewed door or passage overlay.
+- Possible loot and container locations follow the rounding and grouping rules
+  described for Factory. Door lock points show associated keys or cards. All
+  markers describe a public snapshot and may differ from a particular raid.
+
 ## Factory artwork
 
 Shebuka and the Tarkov.dev SVG Maps contributors created the Factory floor plan.

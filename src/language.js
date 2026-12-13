@@ -1,7 +1,14 @@
 import { ref } from "vue";
+import { atlasLanguage } from "./atlasLanguage.js";
+
+let mapTerms = {};
+export function useMapTerms(terms = {}) {
+  mapTerms = terms;
+}
 
 const preferenceKey = "tarkov-field-map.language";
 const chinese = {
+  ...atlasLanguage,
   "Search locations or loot": "搜索地点或物资",
   "Layers": "图层筛选",
   "My pins": "我的标记",
@@ -153,7 +160,7 @@ const chinese = {
   "Undo pin": "撤销标记",
   "Pin": "标记",
   "Map credits": "地图来源与署名",
-  "Loading floor plan…": "正在加载工厂地图…",
+  "Loading floor plan…": "正在加载地图…",
   "Floor plan could not load. Reload to try again.": "平面图加载失败，请刷新页面重试。",
   "Drag to pan · Scroll to zoom": "拖动平移 · 滚轮缩放",
   "Click the plan to place a pin. Esc cancels.": "点击地图添加标记，按 Esc 取消。",
@@ -197,7 +204,7 @@ export function setLanguage(value) {
 }
 
 export function inChinese(source) {
-  return Object.hasOwn(chinese, source) ? chinese[source] : source;
+  return Object.hasOwn(chinese, source) ? chinese[source] : Object.hasOwn(mapTerms, source) ? mapTerms[source] : source;
 }
 
 export function t(source) {

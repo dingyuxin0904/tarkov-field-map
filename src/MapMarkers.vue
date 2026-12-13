@@ -1,8 +1,7 @@
 <script setup>
-import { computed } from "vue";
+import { computed, inject } from "vue";
 import { MapPin, LocateFixed } from "@lucide/vue";
 import { categories } from "./points.js";
-import { project } from "../map.js";
 import { screenPoint } from "./useMapViewport.js";
 import { t } from "./language.js";
 
@@ -10,14 +9,21 @@ const props = defineProps({
   view: Object, points: Array, pins: Array, selected: Object, capture: Object, placing: Boolean,
 });
 defineEmits(["select"]);
-const order = ["exit", "landmark", "transit", "safe", "medical", "tools", "crate", "bags", "gear", "loose"];
+const map = inject("map");
+const order = ["exit", "landmark", "transit", "lock", "safe", "medical", "cache", "computer",
+  "tools", "crate", "bags", "register", "gear", "loose"];
+const sorted = computed(() => {
+  const current = props.selected?.id;
+  const priority = point => current === point.id ? -1 : order.indexOf(point.kind);
+  return props.points.slice().sort((a, b) => priority(a) - priority(b));
+});
+const exits = computed(() => props.points.filter(p => p.kind === "exit"));
 const visible = computed(() => {
   const view = props.view;
   const results = [];
   const obstacles = [];
-  const priority = point => props.selected?.id === point.id ? -1 : order.indexOf(point.kind);
-  const sorted = props.points.slice().sort((a, b) => priority(a) - priority(b));
-  for (const point of sorted) {
+  const anchors = exits.value.map(point => screenPoint(view, point));
+  for (const point of sorted.value) {
     const { x, y } = screenPoint(view, point);
     const active = props.selected?.id === point.id;
     if (x < -40 || x > view.w + 40 || y < -25 || y > view.h + 48) continue;
@@ -33,12 +39,21 @@ const visible = computed(() => {
     // On phones the floor controls move above the plan, next to the pin tools.
     const nearTools = (x < 235 + halfWidth && y < 108) ||
       (view.compact && x > view.w - 170 - halfWidth && y < 150);
-    const below = exit && (y < 49 || nearTools || obstacles.some(box => box.exit &&
+    const coversIcon = cy => anchors.some(a => Math.abs(a.x - x - offset) < halfWidth + 12 && Math.abs(a.y - cy) < 26);
+    const below = exit && (y < 49 || nearTools || (map.key !== "factory" && coversIcon(y - 30)) || obstacles.some(box => box.exit &&
       Math.abs(box.x - (x + offset)) < box.w + halfWidth && Math.abs(box.y - (y - 30)) < 34));
     const centerY = exit ? y + (below ? 30 : -30) : y - (landmark ? 10 : 19);
     const collision = obstacles.some(box =>
       Math.abs(box.x - (x + offset)) < box.w + halfWidth && Math.abs(box.y - centerY) < box.h + halfHeight);
     if (!active && collision && !exit) continue;
+    if (exit && !active && map.key !== "factory" &&
+      (collision || coversIcon(centerY) || halfWidth * 2 > view.w - 10 || (view.w < 550 && anchors.length > 4))) {
+      // Keep the actual exit position visible in dense groups. The list always
+      // carries the full name, and selecting the compact icon expands it.
+      results.push({ point, exit, compact: true, x, y, offset: 0, meta: categories.exit });
+      obstacles.push({ x, y, w: 15, h: 15, exit });
+      continue;
+    }
     results.push({ point, active, landmark, exit, below, x: x + offset, offset, y, meta: categories[point.kind] });
     obstacles.push({ x: x + offset, y: centerY, w: halfWidth, h: halfHeight, exit });
   }
@@ -46,7 +61,7 @@ const visible = computed(() => {
 });
 
 function position(point) {
-  const { x, y } = screenPoint(props.view, project(point));
+  const { x, y } = screenPoint(props.view, map.project(point));
   return { left: x + "px", top: y + "px" };
 }
 </script>
@@ -54,7 +69,8 @@ function position(point) {
 <template>
   <div class="markers" :class="{ placing }">
     <button v-for="marker in visible" :key="marker.point.id" type="button" class="marker"
-      :class="{ active: marker.active, landmark: marker.landmark, exit: marker.exit, below: marker.below }"
+      :class="{ active: marker.active, landmark: marker.landmark, exit: marker.exit, below: marker.below, compact: marker.compact }"
+      :title="marker.compact ? t(marker.point.name) + ' · ' + marker.point.factionLabel : null"
       :data-faction="marker.exit ? marker.point.faction : null" :aria-description="marker.point.factionLabel"
       :style="{ left: marker.x + 'px', top: marker.y + 'px', '--color': marker.meta.color, '--shift': -marker.offset + 'px' }"
       :aria-label="t(marker.point.name)" :aria-pressed="marker.active"

@@ -2,7 +2,7 @@
   "name": "tarkov-field-map",
   "version": "0.1.0",
   "private": true,
-  "description": "An interactive 2D Factory floor plan for planning and local post-raid review.",
+  "description": "Interactive 2D Tarkov maps for planning and local post-raid review.",
   "type": "module",
   "engines": { "node": ">=22.12.0" },
   "scripts": {

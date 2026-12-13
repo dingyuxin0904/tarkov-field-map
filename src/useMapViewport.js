@@ -1,8 +1,5 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef } from "vue";
-import { height, project, unproject, width } from "../map.js";
 
-export const maxZoom = 12;
-const mapCenter = { u: width / 2, v: height / 2 };
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 export function screenPoint(view, point) {
@@ -19,13 +16,17 @@ export function planePoint(view, x, y) {
   };
 }
 
-export function useMapViewport(chart, placing, addPin) {
+export function useMapViewport(chart, placing, addPin, map) {
+  const { width, height, project, unproject } = map;
+  const mapCenter = { u: width / 2, v: height / 2 };
+  const maxZoom = Math.max(width, height) > 380 ? 48 : 12;
   const size = shallowRef({ w: 1, h: 1 });
   const zoom = ref(1);
   const center = shallowRef(mapCenter);
   const pointers = new Map();
   let anchor;
   let observer;
+  let lastFrame;
 
   const view = computed(() => {
     const { w, h } = size.value;
@@ -33,7 +34,7 @@ export function useMapViewport(chart, placing, addPin) {
     // Leave room for the floor rail even when the open sidebar narrows the chart.
     const availableWidth = w - (compact ? 36 : 120);
     const availableHeight = h - (w < 600 ? 120 : 96);
-    const scale = Math.max(0.1, Math.min(availableWidth / 140, availableHeight / 148)) * zoom.value;
+    const scale = Math.max(0.1, Math.min(availableWidth / (width * 1.06), availableHeight / (height * 1.04))) * zoom.value;
     return { ...center.value, w, h, scale, compact };
   });
 
@@ -44,11 +45,27 @@ export function useMapViewport(chart, placing, addPin) {
   function fit() {
     zoom.value = 1;
     center.value = mapCenter;
+    lastFrame = undefined;
+  }
+
+  function frameLevel(frame) {
+    // Keep a manual pan or zoom when moving between floors in the same building.
+    const atFit = zoom.value === 1 && center.value === mapCenter;
+    if (!atFit && (lastFrame?.center !== center.value || lastFrame?.zoom !== zoom.value)) return;
+    fit();
+    if (!frame) return;
+    const [x, z, w, h] = frame;
+    const { scale, compact } = view.value;
+    const available = size.value;
+    const target = Math.min((available.w - (compact ? 50 : 125)) / w, (available.h - 120) / h);
+    zoom.value = clamp(target / scale, 1, maxZoom);
+    center.value = project({ x, z });
+    lastFrame = { center: center.value, zoom: zoom.value };
   }
 
   function focusPoint(point) {
     const { u, v } = project(point);
-    zoom.value = Math.max(zoom.value, 1.75);
+    zoom.value = Math.max(zoom.value, Math.min(8, Math.max(1.75, width / 155)));
     setCenter(u, v);
   }
 
@@ -132,5 +149,5 @@ export function useMapViewport(chart, placing, addPin) {
   });
   onUnmounted(() => observer.disconnect());
 
-  return { view, zoom, fit, focusPoint, zoomBy, wheel, start, move, end, keydown };
+  return { view, maxZoom, zoom, fit, frameLevel, focusPoint, zoomBy, wheel, start, move, end, keydown };
 }

@@ -1,13 +1,14 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, inject, ref, watch } from "vue";
 import { ArrowLeft, Eye, EyeOff, Layers, MapPin, MapPinPlus, Search, Undo2, X, ExternalLink } from "@lucide/vue";
-import { floors } from "../map.js";
 import { categories, exitFilters, forFaction, matches } from "./points.js";
 import { symbols } from "./factoryDetails.js";
 import OpeningSymbol from "./OpeningSymbol.vue";
 import { language, t } from "./language.js";
-import FactoryBanner from "./FactoryBanner.vue";
+import MapBanner from "./MapBanner.vue";
 
+const map = inject("map");
+const { floors } = map;
 const props = defineProps({
   hidden: Set, pins: Array, capture: Object, placing: Boolean, selected: Object, floor: Number,
   locations: Array, faction: String,
@@ -16,13 +17,15 @@ defineEmits(["select", "toggle", "all", "place", "undo", "close", "filter"]);
 const tab = ref("layers");
 const category = ref("");
 const query = ref("");
+const limit = ref(100);
+watch([category, query], () => { limit.value = 100; });
 const groups = [
-  { title: "Exits & travel", kinds: ["exit", "transit"] },
-  { title: "Resources", kinds: ["crate", "medical", "tools", "safe", "bags", "gear", "loose"] },
+  { title: "Exits & travel", kinds: ["exit", "transit", "lock"] },
+  { title: "Resources", kinds: ["crate", "medical", "tools", "computer", "safe", "register", "cache", "bags", "gear", "loose"] },
   { title: "Orientation", kinds: ["landmark"] },
 ];
 const filters = exitFilters.map(name => ({
-  name, count: forFaction(name).filter(point => point.kind === "exit").length,
+  name, count: forFaction(name, map.points, map.project).filter(point => point.kind === "exit").length,
 }));
 const totals = computed(() => Object.fromEntries(Object.keys(categories).map(key =>
   [key, props.locations.filter(point => point.kind === key).length])));
@@ -41,7 +44,7 @@ function switchTab(name) {
 
 <template>
   <aside class="sidebar" :aria-label="t('Map details')">
-    <FactoryBanner />
+    <MapBanner :floor="floor" />
     <button class="close-side icon-btn" :aria-label="t('Close')" @click="$emit('close')"><X /></button>
     <div class="search-wrap">
       <Search :size="17" />
@@ -81,21 +84,23 @@ function switchTab(name) {
           <span>{{ category ? t(categories[category].label) : t("Results") }} · {{ results.length }}</span>
         </div>
         <p v-if="!results.length" class="empty-state">{{ t("No results") }}</p>
-        <button v-for="item in results" :key="item.id" class="row result-row"
+        <button v-for="item in results.slice(0, limit)" :key="item.id" class="row result-row"
           :aria-pressed="selected?.id === item.id" @click="$emit('select', item)">
           <component :is="categories[item.kind].icon" :size="17" :color="categories[item.kind].color" />
-          <span>{{ t(item.name) }}<template v-if="item.count > 1"> × {{ item.count }}</template><em v-if="item.items">{{ item.x.toFixed(1) }} / {{ item.z.toFixed(1) }}</em></span>
+          <span>{{ t(item.name) }}<template v-if="item.count > 1"> × {{ item.count }}</template><em v-if="item.items && item.kind !== 'lock'">{{ item.x.toFixed(1) }} / {{ item.z.toFixed(1) }}</em></span>
           <span v-if="item.kind === 'exit'" class="faction" :data-faction="item.faction">{{ item.factionLabel }}</span>
           <small>{{ t(floors[item.floor].code) }}</small>
         </button>
+        <button v-if="results.length > limit" class="row gold" @click="limit += 100">{{ t("Show more") }}</button>
       </template>
       <template v-else>
-        <section v-for="(group, index) in groups" :key="group.title" class="layer-section">
+        <section v-for="(group, index) in groups" :key="group.title" class="layer-section"
+          v-show="index === 0 || group.kinds.some(key => totals[key])">
           <div class="group-title">
             <h2>{{ t(group.title) }}</h2>
             <button v-if="index === 0" @click="$emit('all')">{{ hidden.size ? t("Show all") : t("Hide all") }}</button>
           </div>
-          <div v-for="kind in group.kinds" :key="kind" class="layer-row" :class="{ muted: hidden.has(kind) }">
+          <div v-for="kind in group.kinds.filter(key => totals[key] || key === 'exit')" :key="kind" class="layer-row" :class="{ muted: hidden.has(kind) }">
             <button class="row" @click="category = kind">
               <component :is="categories[kind].icon" :size="18" :color="categories[kind].color" />
               <span>{{ t(categories[kind].label) }}</span>
@@ -116,7 +121,7 @@ function switchTab(name) {
       </span>
       <span class="gold">{{ t("Locate capture") }} ↗</span>
     </button>
-    <details class="map-key">
+    <details v-if="map.key === 'factory'" class="map-key">
       <summary>{{ t("Map key") }}</summary>
       <div>
         <span v-for="(text, type) in symbols" :key="type">

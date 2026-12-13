@@ -1,6 +1,6 @@
 # Tarkov Field Map
 
-Explore Factory on a four-level interactive 2D floor plan. Find extractions,
+Explore 13 Tarkov locations across 55 interactive 2D levels. Find extractions,
 transits, landmarks and possible loot locations. Save personal pins and review
 a post-raid screenshot using its filename. The map runs locally in the browser.
 
@@ -23,12 +23,15 @@ Set the `PORT` environment variable to choose another port.
 
 - The interface opens in Simplified Chinese. Select **English** or **简体中文**
   in the header to switch languages. The browser remembers the selection.
-- Drag to pan and scroll or pinch to zoom up to 12×. Select a floor or hold
+- Select the location name in the header to change maps. Bookmark a location
+  using its URL fragment, such as `#customs` or `#ground-zero`. A transit
+  card links to the corresponding destination. Factory opens by default.
+- Drag to pan and scroll or pinch to zoom up to 12× on small maps or 48× on large ones. Select a floor or hold
   Alt and scroll. With the map focused, use the arrows, plus, minus and Home.
   **Fit map** restores the original view.
 - Choose **Hide all** to inspect walls, stairs and openings without resource
   or extraction labels. **Show all** restores the point layers.
-- Expand **Map key** for doorways, locks, breachable doors, vaults and drops.
+- On Factory, expand **Map key** for doorways, locks, breachable doors, vaults and drops.
   Zoom in to read individual thresholds.
 - Select **All**, **PMC** or **Scav** under **Exit faction**. This filters
   extraction labels, counts and search results across floors. Shared sites
@@ -41,14 +44,43 @@ Set the `PORT` environment variable to choose another port.
   access conditions. Use **Add pin here** to save the position.
 - Choose **Place pin**, then click the plan or press Enter to pin the center
   of the current view. **Undo pin** removes the last pin on the selected floor.
-  The browser keeps pins locally between visits.
-- Choose **Review capture → Use sample → Show on Factory map** to try a
-  synthetic example. For a saved Factory capture, enter its original filename
+  The browser keeps pins locally by location between visits.
+- Choose **Review capture → Use sample** and submit the form to try an
+  example. For a saved capture from the selected map, enter its original filename
   or choose the PNG. The browser uses its name without reading the image.
-  Each new selection replaces the last capture marker. Invalid input preserves
-  the previous marker.
+  Each location remembers its most recent valid capture until the page reloads.
 
 ## Coverage and interpretation
+
+| Location | Levels | Exit markers | Transfers | Loot locations |
+| --- | ---: | ---: | ---: | ---: |
+| Factory | 4 | 8 | 3 | 235 |
+| Ground Zero | 4 | 6 | 1 | 614 |
+| Customs | 5 | 22 | 4 | 846 |
+| Woods | 1 | 18 | 4 | 722 |
+| Interchange | 3 | 7 | 2 | 1,364 |
+| Shoreline | 4 | 18 | 4 | 1,163 |
+| Reserve | 6 | 11 | 3 | 1,285 |
+| Lighthouse | 1 | 11 | 4 | 1,446 |
+| Streets of Tarkov | 6 | 19 | 3 | 2,023 |
+| The Lab | 3 | 7 | 1 | 656 |
+| The Labyrinth | 1 | 2 | 0 | 204 |
+| Terminal | 1 | 1 | 0 | 15 |
+| Icebreaker | 16 | 1 | 0 | 78 |
+
+Counts describe the included snapshot. Day, night, level brackets and event
+variants share a location entry. Exit markers include shared, conditional and
+story exits. Terminal marks the pier door on the approach to the boat.
+Confirm availability, requirements and allowed sides in each raid. Only
+Factory has a separate hand-reviewed overlay for walls and thresholds.
+
+The build includes 11 SVG plans. The Labyrinth, Icebreaker, Customs level 4
+and Reserve levels 2–5 need internet access for the floor image. The Lab and
+Customs level 3 prefer online imagery and use older local drawings when
+unavailable. The browser requests visible tiles from `assets.tarkov.dev`.
+The provider can see the requested location, floor, zoom and tile area.
+The viewer keeps filenames, screenshot contents, pins and parsed coordinates
+on the device. Search and point lists still work if tile requests fail.
 
 The Factory snapshot covers 8 extraction sites, 3 transits, 12 landmarks,
 160 container locations and 75 loose-loot locations. Two cabinets have four
@@ -70,9 +102,10 @@ See [data sources and limitations](./public/CREDITS.md).
 A supported raid filename contains a date, a local time, an X/Y/Z position,
 a four-component rotation and a final numeric field. The map uses X and Z
 for horizontal placement and Y to estimate the floor. The filename alone
-does not identify the raid map. Select captures from Factory. A point outside
-Factory's calibrated bounds is rejected, while other maps can have overlapping
-coordinates. Height-based floor selection is approximate on stairs and ramps.
+does not identify the raid map. Select the matching location before review.
+Bounds checks reject out-of-range coordinates. Different maps can have
+overlapping coordinates. Heights and building footprints give approximate
+floors, especially on hills, stairs, ramps and Icebreaker decks.
 
 ## Game integration
 
@@ -96,19 +129,22 @@ npm run dev
 npm run build
 ```
 
-The build includes the Factory artwork and its attribution. A static web
+The build includes the local artwork and attribution. A static web
 server can serve the files directly. `server.mjs` previews the build locally
 on the same origin as earlier releases, so existing browser pins remain available.
 
 `map.js` contains the filename parser and Factory projection.
-`src/App.vue` coordinates map state, floor selection and local pins.
+`src/App.vue` resolves location hashes and loads each snapshot on demand.
+`src/MapWorkspace.vue` coordinates floor selection and local pins.
+`src/atlas.js` and `src/projection.js` assemble location data and convert coordinates.
 `src/useMapViewport.js` handles panning, zooming and coordinate conversion.
-`src/FactoryArtwork.vue` loads the SVG once and switches its floor groups.
+`src/MapArtwork.vue` switches SVG floor groups. `src/TileFloor.vue` loads visible tiles.
 `src/factoryDetails.js` stores additions in the original SVG coordinate system.
 `src/FactoryDetails.vue` draws the selected floor's corrections and `src/OpeningSymbol.vue`
 provides the same symbols for the plan and its key.
 `src/points.js` combines the local resource snapshot with routes and landmarks.
 `src/MapMarkers.vue` handles projected labels and collision checks.
+See [snapshot instructions](./scripts/README.md) to refresh the additional maps.
 
 Run the production asset and coordinate tests, then the browser regression suite.
 
@@ -124,6 +160,6 @@ such as `fix: preserve the last valid capture`.
 
 ## Attribution
 
-The bundled SVG and its presentation in the map are licensed under CC BY-NC-SA 4.0.
+The bundled SVGs and their presentations are licensed under CC BY-NC-SA 4.0.
 See [map credits and source revisions](./public/CREDITS.md) and the
 [map license](./public/MAP-LICENSE.md).

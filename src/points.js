@@ -1,6 +1,6 @@
 import {
-  ArrowRightLeft, Backpack, Box, BriefcaseMedical, Building2, DoorOpen, Gem, PackageOpen,
-  Vault, Wrench,
+  KeyRound, ArrowRightLeft, Backpack, Box, BriefcaseMedical, Building2, DoorOpen, Gem, PackageOpen,
+  Vault, Wrench, Monitor, Archive, Store,
 } from "@lucide/vue";
 import { floorAt, landmarks, project } from "../map.js";
 import resources from "./resources.json" with { type: "json" };
@@ -8,11 +8,15 @@ import { inChinese } from "./language.js";
 
 export const categories = {
   exit: { icon: DoorOpen, color: "#65e6a0", label: "Extractions" },
+  lock: { icon: KeyRound, color: "#ffe28a", label: "Door locks" },
   transit: { icon: ArrowRightLeft, color: "#60d6e5", label: "Transits" },
   safe: { icon: Vault, color: "#d3a0ff", label: "Safes & drawers" },
   medical: { icon: BriefcaseMedical, color: "#ff7773", label: "Medical bags" },
   crate: { icon: Box, color: "#ffc260", label: "Supply crates" },
   tools: { icon: Wrench, color: "#70baff", label: "Toolboxes" },
+  computer: { icon: Monitor, color: "#85bbe0", label: "Computers" },
+  cache: { icon: Archive, color: "#f5cc86", label: "Hidden caches" },
+  register: { icon: Store, color: "#97d9c1", label: "Cash registers" },
   bags: { icon: Backpack, color: "#efaa7e", label: "Bags & jackets" },
   gear: { icon: PackageOpen, color: "#c3ce81", label: "Equipment containers" },
   loose: { icon: Gem, color: "#f0a7cf", label: "Loose loot" },
@@ -20,6 +24,21 @@ export const categories = {
 };
 
 const containers = {
+  lock: ["lock", "Door locks"],
+  "civilian-body": ["gear", "Body"],
+  "scav-body": ["gear", "Scav body"],
+  "lab-technician-body": ["gear", "Body"],
+  "pc-block": ["computer", "PC block"],
+  "cash-register": ["register", "Cash register"],
+  "bank-cash-register": ["register", "Cash register"],
+  "ground-cache": ["cache", "Cache"],
+  "buried-barrel-cache": ["cache", "Cache"],
+  "shturmans-stash": ["cache", "Stash"],
+  "plastic-suitcase": ["bags", "Suitcase"],
+  "medcase": ["medical", "Medical case"],
+  "ration-supply-crate": ["crate", "Ration supply crate"],
+  "wooden-ammo-box": ["gear", "Supply crates"],
+  "medical-supply-crate": ["medical", "Medical supply crate"],
   "duffle-bag": ["bags", "Duffle bag"],
   "jacket": ["bags", "Jacket"],
   "dead-scav": ["gear", "Scav body"],
@@ -65,37 +84,41 @@ function routes(rows, kind) {
   });
 }
 
-const loot = Object.entries(resources).flatMap(([type, rows]) => {
-  const [kind, label] = containers[type];
-  // The source lists each drawer separately even when they share a cabinet.
-  const grouped = new Map();
-  for (const [x, y, z, ...items] of rows) {
-    const position = [x, y, z].join(",");
-    const previous = grouped.get(position);
-    if (previous) {
-      previous.count++;
-      continue;
+export function resourcePoints(data, level) {
+  return Object.entries(data).flatMap(([type, rows]) => {
+    const [kind, label] = containers[type];
+    // The source lists each drawer separately even when they share a cabinet.
+    const grouped = new Map();
+    for (const [x, y, z, ...items] of rows) {
+      const position = [x, y, z].join(",");
+      const previous = grouped.get(position);
+      if (previous) {
+        previous.count++;
+        continue;
+      }
+      grouped.set(position, {
+        id: type + "-" + grouped.size, kind, name: items[0] || label, items, x, z, floor: level({ x, y, z }), count: 1,
+      });
     }
-    grouped.set(position, {
-      id: type + "-" + grouped.size, kind, name: items[0] || label, items, x, z, floor: floorAt(y), count: 1,
-    });
-  }
-  return [...grouped.values()];
-});
+    return [...grouped.values()];
+  });
+}
+
+const loot = resourcePoints(resources, p => floorAt(p.y));
 
 const sites = landmarks.map((item, i) => ({ ...item, kind: "landmark", id: "landmark-" + i }));
 export const points = [
-  ...routes(exits, "exit"), ...routes(transits, "transit"), ...sites, ...loot,
+  ...routes(exits, "exit"), ...routes(transits, "transit").map((item, i) => ({ ...item, target: ["woods", "customs", "the-lab"][i] })), ...sites, ...loot,
 ].map(point => ({ ...point, ...project(point) }));
 
 // Filter only extraction points. A shared exit can have distinct trigger centers.
 export const exitFilters = ["All", "PMC", "Scav"];
-export function forFaction(faction) {
-  if (faction === "All") return points;
-  return points.filter(point => point.kind !== "exit" || point.sides.includes(faction))
+export function forFaction(faction, all = points, projection = project) {
+  if (faction === "All") return all;
+  return all.filter(point => point.kind !== "exit" || point.sides.includes(faction))
     .map(point => {
       const center = point.centers?.[faction];
-      return center ? { ...point, ...center, ...project(center) } : point;
+      return center ? { ...point, ...center, ...projection(center) } : point;
     });
 }
 
@@ -109,7 +132,7 @@ export function matches(point, query) {
     terms(word).some(term => term.includes(needle)));
 }
 
-export function nearestLandmark(point) {
+export function nearestLandmark(point, landmarks = sites) {
   const distance = item => Math.hypot(item.x - point.x, item.z - point.z);
-  return sites.filter(item => item.floor === point.floor).sort((a, b) => distance(a) - distance(b))[0];
+  return landmarks.filter(item => item.floor === point.floor).sort((a, b) => distance(a) - distance(b))[0];
 }

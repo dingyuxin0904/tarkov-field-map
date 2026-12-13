@@ -2,6 +2,29 @@
 
 ## 2026-12-13
 
+### All 13 locations in the 2D viewer
+
+- Added the twelve locations beyond Factory and a bilingual switcher with
+  bookmarkable map links. The 55 level views include 16 Icebreaker decks.
+  Game mode and level variants share a location. See [coverage](./README.md).
+- Loaded map snapshots on demand. The snapshot includes 131 exit markers,
+  29 transfer links, 291 landmarks, 256 key or lock locations and 10,651
+  possible loot and container positions. Filters retain different extraction
+  centers per side. Search, category controls and pin storage work per map.
+- Added 10 local SVGs and an online tile renderer. The Lab and Customs level 3
+  retain partial vector fallbacks. Twenty-two other levels require internet for
+  their imagery. Point lists remain available during tile outages. The tile
+  host receives visible map areas. The browser keeps capture data local.
+- Corrected several outdoor elevation assignments. Small upper floors open
+  at a useful zoom when entering from the full map. Manual views persist
+  across floor changes. Terminal shows a pier approach and Icebreaker uses
+  approximate alignment. See [credits and limitations](./public/CREDITS.md)
+  and [snapshot maintenance](./scripts/README.md).
+- Verified 14 Node tests and 19 browser tests on Edge. Separately loaded all
+  26 online layers against the live tile provider using the local production
+  preview. All 208 requested image tiles loaded at the tested viewport.
+  Deployment remains pending approval.
+
 ### Factory passage review and extraction filters
 
 - Compared the four SVG levels with [RE3MR 1.7C](https://reemr.se/factory/)

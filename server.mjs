@@ -19,6 +19,11 @@ export function createMapServer() {
       files.set("/assets/" + entry.name, "assets/" + entry.name);
     }
   }
+  for (const entry of readdirSync(new URL("maps/", dist), { withFileTypes: true })) {
+    if (entry.isFile() && /^[a-z-]+\.svg$/.test(entry.name)) {
+      files.set("/maps/" + entry.name, "maps/" + entry.name);
+    }
+  }
 
   return createServer(async (request, response) => {
     if (request.method !== "GET" && request.method !== "HEAD") {
@@ -36,7 +41,7 @@ export function createMapServer() {
         "Content-Type": types[file.split(".").at(-1)] + "; charset=utf-8",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "no-referrer",
-        "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://assets.tarkov.dev/maps/; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
       });
       response.end(request.method === "HEAD" ? undefined : body);
     } catch {

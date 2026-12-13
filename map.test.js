@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { once } from "node:events";
+import { readFileSync } from "node:fs";
 import { build } from "vite";
 import { readCapture, project, unproject, containsPosition, floorAt, width, height, floors, landmarks } from "./map.js";
 import { categories, forFaction, matches, points } from "./src/points.js";
@@ -8,6 +9,8 @@ import { details, symbols } from "./src/factoryDetails.js";
 import { t } from "./src/language.js";
 import { planePoint, screenPoint } from "./src/useMapViewport.js";
 import { createMapServer } from "./server.mjs";
+import { catalog } from "./src/catalog.js";
+import { buildMap, factoryMap } from "./src/atlas.js";
 
 const frame = "2026-02-03[07-09]_12.25, -1.50, -28.75_0, 0, 0, 1_12.00 (0).png";
 
@@ -112,6 +115,73 @@ test("projects and recovers positions after panning and zooming the floor plan",
   }
 });
 
+const atlas = new Map(catalog.map(({ key }) => [key, key === "factory" ? factoryMap :
+  buildMap(JSON.parse(readFileSync(new URL("./src/atlas/" + key + ".json", import.meta.url), "utf8")))]));
+
+test("covers all locations with reversible coordinates, valid floors and navigable transfers", () => {
+  assert.equal(atlas.size, 13);
+  const levels = [...atlas.values()].flatMap(m => m.floors);
+  assert.equal(levels.length, 55);
+  assert.equal(levels.filter(f => f.tiles).length, 26);
+  assert.equal(levels.filter(f => f.tiles && !f.fallback).length, 22);
+  for (const { key, en, zh } of catalog) {
+    const map = atlas.get(key);
+    assert.equal(map.key, key);
+    assert.ok(en && zh && map.floors[map.ground]);
+    assert.equal(new Set(map.points.map(p => p.id)).size, map.points.length, key);
+    assert.equal(new Set(map.floors.map(f => f.id)).size, map.floors.length, key);
+    for (const p of map.points) {
+      const label = key + " " + p.id;
+      assert.ok(p.name && categories[p.kind] && map.floors[p.floor], label);
+      assert.ok(p.edge || map.containsPosition(p), label);
+      const { x, z } = map.unproject(p);
+      assert.ok(Math.hypot(x - p.x, z - p.z) < 1e-8, label);
+      if (p.kind === "transit") assert.ok(atlas.has(p.target), label);
+    }
+    if (map === factoryMap) continue;
+    const sample = map.points.find(p => p.kind === "exit" && !p.edge);
+    assert.equal(map.floorAt(sample), sample.floor, key);
+  }
+});
+
+test("preserves side-specific exits and hides unavailable sides without losing resources", () => {
+  for (const map of atlas.values()) {
+    const exits = map.points.filter(p => p.kind === "exit");
+    assert.ok(exits.length > 0, map.key);
+    for (const side of ["PMC", "Scav"]) {
+      const filtered = forFaction(side, map.points, map.project);
+      const selected = filtered.filter(p => p.kind === "exit");
+      assert.equal(filtered.length - selected.length, map.points.length - exits.length);
+      assert.deepEqual(selected.map(p => p.id), exits.filter(p => p.sides.includes(side)).map(p => p.id));
+      for (const p of selected) {
+        const center = p.centers?.[side] || p;
+        assert.equal(p.floor, center.floor ?? p.floor);
+        assert.deepEqual({ u: p.u, v: p.v }, map.project(center));
+      }
+    }
+    if (["the-lab", "the-labyrinth", "terminal", "icebreaker"].includes(map.key)) {
+      assert.ok(exits.every(p => p.faction === "PMC"));
+    }
+  }
+  assert.equal(atlas.get("ground-zero").exits.length, 6);
+  assert.equal(atlas.get("customs").exits.length, 22);
+  assert.match(atlas.get("terminal").exits[0].description, /pier door/);
+});
+
+test("distinguishes outdoor elevations from buildings and aligns the ship's landing pad", () => {
+  const coast = atlas.get("shoreline");
+  assert.equal(coast.floorAt({ x: -250, y: 3, z: -90 }), 3);
+  assert.equal(coast.floorAt({ x: -650, y: 3, z: -90 }), coast.ground);
+  assert.equal(coast.exits.find(e => e.name === "Climber's Trail").floor, coast.ground);
+  const streets = atlas.get("streets-of-tarkov");
+  assert.equal(streets.exits.find(e => e.name === "Scav Checkpoint").floor, streets.ground);
+  const ship = atlas.get("icebreaker");
+  assert.equal(ship.floors[ship.floorAt(ship.exits[0])].name, "Helipad");
+  const mall = atlas.get("interchange");
+  assert.deepEqual(mall.floors.map(f => f.code), ["G", "1F", "2F"]);
+  assert.equal(mall.floorAt({ x: 0, y: 27, z: 0 }), 1);
+});
+
 let server;
 let url;
 before(async () => {
@@ -149,4 +219,26 @@ test("exposes only the public map assets and read-only requests", async () => {
   }
   assert.equal((await fetch(url, { method: "POST" })).status, 405);
   assert.equal(await (await fetch(url, { method: "HEAD" })).text(), "");
+});
+
+test("serves every vector layer and limits remote artwork to map tiles", async () => {
+  const response = await fetch(url);
+  const policy = response.headers.get("content-security-policy");
+  assert.match(policy, /img-src 'self' data: https:\/\/assets\.tarkov\.dev\/maps\/;/);
+  assert.match(policy, /connect-src 'self';/);
+  assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+  assert.equal((await fetch(url + "/src/atlas/woods.json")).status, 404);
+  for (const map of atlas.values()) {
+    let svg;
+    if (map.svg) {
+      const plan = await fetch(new URL(map.svg, url));
+      assert.match(plan.headers.get("content-type"), /image\/svg/);
+      svg = await plan.text();
+      assert.doesNotMatch(svg, /<script\b|<foreignObject\b|\son\w+\s*=|(?:href|src)="https?:/i);
+    }
+    for (const floor of map.floors) {
+      if (floor.tiles) assert.match(floor.tiles, /^[\w.-]+\/[\w-]+$/);
+      else assert.ok(svg.includes('id="' + floor.id + '"'), map.key + " " + floor.id);
+    }
+  }
 });
