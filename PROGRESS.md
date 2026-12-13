@@ -2,6 +2,14 @@
 
 ## 2026-12-13
 
+### Central silo material study
+
+Built a standalone [Blender study](./art/silos/README.md) for six vessels,
+inspection equipment, stairs, walkways and the surrounding light. The five
+Cycles views use 21 maps from seven CC0 materials. The packed project and
+rendered images remain local. The web map, deployment and other Factory
+areas are unchanged. Full-map modeling is pending visual review.
+
 ### Factory 3D map
 
 - Rebuilt the map interface with a Three.js cutaway and a switchable SVG plan.
