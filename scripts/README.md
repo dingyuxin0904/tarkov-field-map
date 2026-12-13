@@ -36,6 +36,11 @@ The generator writes `src/atlas/*.json` and `public/maps/*.svg`. It checks
 floor IDs, rejects unexpected interactive SVG markup and normalizes whitespace.
 The viewer loads online tiles on demand. The repository contains no tile archive.
 
+[layouts.mjs](./layouts.mjs) contains the local sketches. Coordinates relative
+to each anchor run toward negative X and positive Z before rotation.
+[levels.mjs](./levels.mjs) specifies the extra floor IDs and building footprints.
+The [review log](../MAP-REVIEW.md) identifies the sources and scope of each change.
+
 ## Review a refresh
 
 Check category assignments, changes to exit access, level heights, bounds,

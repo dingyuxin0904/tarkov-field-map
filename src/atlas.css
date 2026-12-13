@@ -32,7 +32,7 @@
 .tile-warning { position: absolute; bottom: 75px; left: 25px; padding: 10px; background: #1b2229; color: #ffd17d; }
 .destination { display: inline-block; margin-top: 10px; font-size: 13px; }
 #art:not([data-map="factory"]) .shadow { filter: none; }
-#art:not([data-map="factory"]) .floor path { stroke-width: .68px; }
+#art:not([data-map="factory"]) .floor path { stroke-width: var(--outline-weight, .68px); }
 #art:not([data-map="factory"]) .land { fill: #475f58; }
 #art:not([data-map="factory"]) .trees { fill: #2e4945; }
 #art:not([data-map="factory"]) .water { fill: #274354; }

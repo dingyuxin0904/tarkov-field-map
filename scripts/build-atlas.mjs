@@ -3,6 +3,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { makeProjection } from "../src/projection.js";
+import { addLevels } from "./levels.mjs";
+import { layouts } from "./layouts.mjs";
 
 const directory = process.argv[2];
 if (!directory) throw new Error("Provide the source snapshot directory");
@@ -91,15 +93,23 @@ for (const entry of json("pinned")) {
   const [[x1, z1], [x2, z2]] = config.svgBounds || config.bounds;
   const bounds = [Math.min(x1, x2), Math.max(x1, x2), Math.min(z1, z2), Math.max(z1, z2)];
   const floors = buildFloors(key, config);
+  addLevels(key, floors);
   const ground = key === "icebreaker" ? 7 : floors.findIndex(l => l.code === (key === "interchange" ? "G" : "1F"));
   const atlas = { key, bounds, floors, ground, rotation: config.coordinateRotation };
+  atlas.details = layouts[key];
+  for (const level of floors) {
+    const tile = level === floors[ground] ? config.tilePath : config.layers?.find(l => l.svgLayer === level.id)?.tilePath;
+    if (tile && !level.tiles && !level.schematic && ["ground-zero", "customs", "interchange", "reserve"].includes(key)) {
+      level.detailTiles = tilePath(tile);
+    }
+  }
   if (file) {
     const svg = read(file);
     if (/<script|<foreignObject|\son\w+=|(?:href|src)="(?!#)|@import|url\((?!#)/i.test(svg)) {
       throw new Error("Unexpected external or interactive SVG content: " + file);
     }
     for (const level of floors) {
-      if ((!level.tiles || level.fallback) && !svg.includes('id="' + level.id + '"')) throw new Error(level.id);
+      if (!level.schematic && (!level.tiles || level.fallback) && !svg.includes('id="' + level.id + '"')) throw new Error(level.id);
     }
     writeFileSync("public/maps/" + key + ".svg", svg.replaceAll("\r\n", "\n").replace(/[ \t]+$/gm, "").trimEnd() + "\n");
     atlas.svg = "./maps/" + key + ".svg";
@@ -110,7 +120,7 @@ for (const entry of json("pinned")) {
   if (key === "the-lab") atlas.imageBounds = [-292.1, -95.1, -442.2, -222.7];
   const north = config.coordinateRotation - source.coordinateToCardinalRotation;
   if (north) atlas.north = north;
-  if (floors.some(floor => floor.tiles)) {
+  if (floors.some(floor => floor.tiles || floor.detailTiles)) {
     atlas.tileTransform = key === "icebreaker" ? [256 / 185, 128, 256 / 185, 128] : config.transform;
     atlas.tileSize = config.tileSize || 256;
     atlas.minZoom = config.minZoom;
@@ -118,6 +128,7 @@ for (const entry of json("pinned")) {
   }
   const { containsPosition, floorAt } = makeProjection(atlas);
   const translations = {};
+  for (const area of atlas.details) translations[area.name] = area.zh;
   function name(en, zh) {
     if (zh && en !== zh) translations[en] = zh;
     return en;

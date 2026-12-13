@@ -2,6 +2,8 @@
 
 ## 其他地图
 
+[逐图核对记录和来源](https://github.com/dingyuxin0904/tarkov-field-map/blob/main/MAP-REVIEW.md)列出了各地图参考的社区图纸。新增墙体、门、楼梯和通道为局部示意，实际门锁状态和通行条件请以游戏为准。森林与灯塔新增的五个楼层仅涵盖部分建筑。中心区、海关、立交桥、储备站的可选在线详图由 Tarkov.dev 提供。
+
 海关、中心区、立交桥、实验室、灯塔、储备站、海岸线、塔科夫街区、码头和森林的矢量底图来自 [Shebuka 与 Tarkov.dev SVG Maps 贡献者](https://github.com/the-hideout/tarkov-dev-svg-maps/tree/5a8b6115d1c0cf56f2ebaac1a96fa5ae3074d178)。项目调整了文件名、空白字符、显示比例、配色、线宽和楼层透明度。矢量图及其改编沿用 [CC BY-NC-SA 4.0](./MAP-LICENSE.md) 许可和[原项目使用条件](https://github.com/the-hideout/tarkov-dev-svg-maps/blob/5a8b6115d1c0cf56f2ebaac1a96fa5ae3074d178/README.md)。
 
 2026 年 12 月 13 日整理的地图范围、朝向、楼层高度、图块地址和地标参考了 [Tarkov.dev 地图配置](https://github.com/the-hideout/tarkov-dev/blob/a2e6f5a1505ed725ca55620ce41c363d6f4ecded/src/data/maps.json)。配置适用[英文署名页中的 MIT 许可](./CREDITS.md)。撤离、转移、门锁和可能的物资位置来自 [Tarkov.dev 公开数据](https://json.tarkov.dev/regular/maps)。名称采用公开中英文文本和项目补译。
@@ -10,7 +12,7 @@
 
 - 相邻的同名撤离点合并显示，有独立阵营坐标时按筛选结果定位。已排除中心区数据中三个属于其他地图的越界撤离点。部分有效触发区位于图纸边界之外。参照[实验室 Wiki](https://escapefromtarkov.fandom.com/wiki/The_Lab) 仅显示 PMC 撤离。
 - [码头剧情撤离](https://escapefromtarkov.fandom.com/wiki/Terminal)缺少公开的登船触发坐标，标记指向通往栈桥的入口。破冰船的 16 层甲板按约 185 米见方的范围估算。实验室和海关三楼在图块加载失败时使用较早的本地示意图，可能缺少部分通道。
-- 海岸线高层判定限定在疗养院范围内，并校正了街区 Scav 检查站和破冰船直升机坪的楼层。坡道、山地和重叠楼层仍可能出现误差。新增地图沿用底图中的墙体和通道，尚未逐门实测。物资和容器按工厂所述规则整理，实际刷新、可用撤离点与通行条件以当局游戏为准。
+- 海岸线高层判定限定在疗养院范围内，并校正了街区 Scav 检查站和破冰船直升机坪的楼层。坡道、山地和重叠楼层仍可能出现误差。新增地图在原图上叠加局部墙体和通道示意，尚未逐门实测。补绘图层沿用 [CC BY-NC-SA 4.0 许可](./MAP-LICENSE.md)。物资和容器按工厂所述规则整理，实际刷新、可用撤离点与通行条件以当局游戏为准。
 
 ## 工厂平面图
 

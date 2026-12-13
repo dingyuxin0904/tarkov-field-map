@@ -9,6 +9,7 @@ import MapBanner from "./MapBanner.vue";
 
 const map = inject("map");
 const { floors } = map;
+const symbolKey = map.details ? { door: symbols.door, locked: symbols.locked } : symbols;
 const props = defineProps({
   hidden: Set, pins: Array, capture: Object, placing: Boolean, selected: Object, floor: Number,
   locations: Array, faction: String,
@@ -20,7 +21,7 @@ const query = ref("");
 const limit = ref(100);
 watch([category, query], () => { limit.value = 100; });
 const groups = [
-  { title: "Exits & travel", kinds: ["exit", "transit", "lock"] },
+  { title: "Exits & travel", kinds: ["exit", "transit", "lock", "passage"] },
   { title: "Resources", kinds: ["crate", "medical", "tools", "computer", "safe", "register", "cache", "bags", "gear", "loose"] },
   { title: "Orientation", kinds: ["landmark"] },
 ];
@@ -121,16 +122,17 @@ function switchTab(name) {
       </span>
       <span class="gold">{{ t("Locate capture") }} ↗</span>
     </button>
-    <details v-if="map.key === 'factory'" class="map-key">
+    <details class="map-key">
       <summary>{{ t("Map key") }}</summary>
       <div>
-        <span v-for="(text, type) in symbols" :key="type">
+        <span v-for="(text, type) in symbolKey" :key="type">
           <svg viewBox="-1.2 -1.2 2.4 2.4" width="22" height="22" aria-hidden="true">
             <OpeningSymbol :type="type" :width="1.95" />
           </svg>
           {{ t(text) }}
         </span>
         <span><i></i>{{ t("Stairs") }}</span>
+        <span v-if="map.details"><svg width="22" height="22"><path d="M0 11h22" stroke="#91ffe8" stroke-width="2" stroke-dasharray="4 3" /></svg>{{ t("Passage sketch") }}</span>
       </div>
     </details>
     <a class="credits" :href="language === 'zh-CN' ? './CREDITS.zh-CN.md' : './CREDITS.md'" target="_blank" rel="noopener">

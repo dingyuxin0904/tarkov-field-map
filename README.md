@@ -1,8 +1,8 @@
 # Tarkov Field Map
 
-Explore 13 Tarkov locations across 55 interactive 2D levels. Find extractions,
+Explore 13 Tarkov locations across 60 interactive 2D levels. Find extractions,
 transits, landmarks and possible loot locations. Save personal pins and review
-a post-raid screenshot using its filename. The map runs locally in the browser.
+post-raid screenshots using their filenames. The map runs locally in the browser.
 
 [Development progress and map interface research](./PROGRESS.md)
 
@@ -26,11 +26,16 @@ Set the `PORT` environment variable to choose another port.
 - Select the location name in the header to change maps. Bookmark a location
   using its URL fragment, such as `#customs` or `#ground-zero`. A transit
   card links to the corresponding destination. Factory opens by default.
-- Drag to pan and scroll or pinch to zoom up to 12× on small maps or 48× on large ones. Select a floor or hold
+- Drag to pan and scroll or pinch to zoom up to 12× on small maps or 64× on large ones. Select a floor or hold
   Alt and scroll. With the map focused, use the arrows, plus, minus and Home.
   **Fit map** restores the original view.
-- Choose **Hide all** to inspect walls, stairs and openings without resource
-  or extraction labels. **Show all** restores the point layers.
+- **Doors & passages** opens a list of schematic corrections on each map
+  beyond Factory. Pick an entry to zoom to its floor. Mint dashes indicate
+  short connections. Amber bars indicate stairs. Open **Map key** for symbols.
+- Choose **Hide all** to inspect the base plan. **Show all** restores the point layers.
+- **Online detail** optionally loads a more detailed tile set for ten levels
+  across Ground Zero, Customs, Interchange and Reserve. These levels open
+  with local plans and fall back to them if the tiles fail.
 - On Factory, expand **Map key** for doorways, locks, breachable doors, vaults and drops.
   Zoom in to read individual thresholds.
 - Select **All**, **PMC** or **Scav** under **Exit faction**. This filters
@@ -50,6 +55,26 @@ Set the `PORT` environment variable to choose another port.
   or choose the PNG. The browser uses its name without reading the image.
   Each location remembers its most recent valid capture until the page reloads.
 
+## Post-raid review and floating reference
+
+Choose the map first. In **Review capture**, choose multiple PNGs or use
+**Choose folder** to read a single snapshot of top-level PNG names and
+modification times. The newest valid in-bounds capture appears first, ordered
+by filename time and then file modification time. Step between captures with
+the arrows. The counter includes skipped invalid and out-of-bounds names.
+Coordinates alone cannot reliably distinguish different raids or maps.
+
+In supported desktop browsers the folder stays available in memory. Open
+the review dialog and click **Review latest** to read it again. **Disconnect**,
+changing maps or reloading drops the handle. The fallback picker requires a
+fresh selection each time. Closing the batch bar clears that map's capture.
+
+On desktop Edge or Chrome, use **Floating map** to open a separate reference
+view. Try localhost or HTTPS. The browser controls window placement and
+exclusive fullscreen applications can obscure the window. Pan, zoom, filter
+extractions and switch floors independently. The floating view has no review
+markers, personal pins or shared camera. Changing maps closes the window.
+
 ## Coverage and interpretation
 
 | Location | Levels | Exit markers | Transfers | Loot locations |
@@ -57,11 +82,11 @@ Set the `PORT` environment variable to choose another port.
 | Factory | 4 | 8 | 3 | 235 |
 | Ground Zero | 4 | 6 | 1 | 614 |
 | Customs | 5 | 22 | 4 | 846 |
-| Woods | 1 | 18 | 4 | 722 |
+| Woods | 2 | 18 | 4 | 722 |
 | Interchange | 3 | 7 | 2 | 1,364 |
 | Shoreline | 4 | 18 | 4 | 1,163 |
 | Reserve | 6 | 11 | 3 | 1,285 |
-| Lighthouse | 1 | 11 | 4 | 1,446 |
+| Lighthouse | 5 | 11 | 4 | 1,446 |
 | Streets of Tarkov | 6 | 19 | 3 | 2,023 |
 | The Lab | 3 | 7 | 1 | 656 |
 | The Labyrinth | 1 | 2 | 0 | 204 |
@@ -71,8 +96,11 @@ Set the `PORT` environment variable to choose another port.
 Counts describe the included snapshot. Day, night, level brackets and event
 variants share a location entry. Exit markers include shared, conditional and
 story exits. Terminal marks the pier door on the approach to the boat.
-Confirm availability, requirements and allowed sides in each raid. Only
-Factory has a separate hand-reviewed overlay for walls and thresholds.
+Confirm availability, requirements and allowed sides in each raid. Factory
+retains its separate overlay. The [map review](./MAP-REVIEW.md) describes
+51 additional sites on twelve maps. The new Woods basement and four added
+Lighthouse floors cover selected buildings. Walls, doors and heights are
+approximate.
 
 The build includes 11 SVG plans. The Labyrinth, Icebreaker, Customs level 4
 and Reserve levels 2–5 need internet access for the floor image. The Lab and

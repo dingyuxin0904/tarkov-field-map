@@ -32,7 +32,7 @@ onMounted(async () => {
     const response = await fetch(map.svg, { signal: controller.signal });
     if (!response.ok) throw new Error("Map unavailable");
     const source = new DOMParser().parseFromString(await response.text(), "image/svg+xml").documentElement;
-    if (source.localName !== "svg" || map.floors.some(level => (!level.tiles || level.fallback) && !source.getElementById(level.id))) {
+    if (source.localName !== "svg" || map.floors.some(level => !level.schematic && (!level.tiles || level.fallback) && !source.getElementById(level.id))) {
       throw new Error("Invalid artwork");
     }
     if (controller.signal.aborted) return;

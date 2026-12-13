@@ -19,7 +19,7 @@ export function planePoint(view, x, y) {
 export function useMapViewport(chart, placing, addPin, map) {
   const { width, height, project, unproject } = map;
   const mapCenter = { u: width / 2, v: height / 2 };
-  const maxZoom = Math.max(width, height) > 380 ? 48 : 12;
+  const maxZoom = Math.max(width, height) > 380 ? 64 : 12;
   const size = shallowRef({ w: 1, h: 1 });
   const zoom = ref(1);
   const center = shallowRef(mapCenter);
@@ -30,7 +30,7 @@ export function useMapViewport(chart, placing, addPin, map) {
 
   const view = computed(() => {
     const { w, h } = size.value;
-    const compact = matchMedia("(max-width: 760px)").matches;
+    const compact = (chart.value?.ownerDocument.defaultView || window).matchMedia("(max-width: 760px)").matches;
     // Leave room for the floor rail even when the open sidebar narrows the chart.
     const availableWidth = w - (compact ? 36 : 120);
     const availableHeight = h - (w < 600 ? 120 : 96);
@@ -65,7 +65,11 @@ export function useMapViewport(chart, placing, addPin, map) {
 
   function focusPoint(point) {
     const { u, v } = project(point);
-    zoom.value = Math.max(zoom.value, Math.min(8, Math.max(1.75, width / 155)));
+    if (point.kind === "passage") {
+      const { w, h, scale } = view.value;
+      const target = Math.min((w - 64) / 60, (h - 150) / 62);
+      zoom.value = clamp(target * zoom.value / scale, 1, maxZoom);
+    } else zoom.value = Math.max(zoom.value, Math.min(8, Math.max(1.75, width / 155)));
     setCenter(u, v);
   }
 

@@ -1,5 +1,24 @@
 // Place names and floor labels not covered by the public translations.
 export const atlasLanguage = {
+  "Doors & passages": "门与通道", "Schematic": "局部示意图", "Passage sketch": "通道示意",
+  "Online detail": "在线详图", "Plant rooftops": "水处理厂屋顶", "Chalet lower basement": "大别墅地下二层",
+  "Basement and side tunnel": "地下室与侧面隧道", "Second floor": "二层",
+  "Approximate layout. Check door and passage conditions in game.": "局部示意图，门的状态和通行条件请以游戏内为准。",
+  "Floating map": "悬浮地图", "Close floating map": "关闭悬浮地图", "Reference map": "参考地图",
+  "Reference only · No tracking": "独立参考图 · 不跟踪位置",
+  "Use a recent Edge or Chrome desktop browser for the floating map.": "请使用新版桌面 Edge 或 Chrome 打开悬浮地图。",
+  "Could not open the floating map. Try a separate desktop tab.": "无法打开悬浮地图，请在独立浏览器标签页重试。",
+  "Post-raid review": "对局后复盘", "Choose folder": "选择截图目录", "Change folder": "更换目录",
+  "Folder access ends when you change maps or reload.": "切换地图或刷新页面后需要重新选择目录。",
+  "Disconnect": "解除绑定", "Review latest": "复盘最新截图", "Checking filenames…": "正在检查文件名…",
+  "Choose a folder or several PNGs. Check the map first. Coordinates can overlap between locations.":
+    "选择目录或多张 PNG，自动显示最新有效截图。不同地图的坐标可能重叠，请先确认地图。",
+  "One scan per click. Names and timestamps only. No monitoring, deletion or uploads.":
+    "每次点击仅检查一次文件名和时间，不监听、不删除、不上传。",
+  "No captures within this map.": "截图坐标都在本地图范围外，请检查所选地图。",
+  "No valid raid screenshots found.": "没有找到带有效坐标的游戏截图。",
+  "Folder unavailable. Choose it again or select PNG files.": "目录不可用，请重新选择目录或直接选择 PNG 文件。",
+  "Skipped": "跳过", "Older capture": "上一张截图", "Newer capture": "下一张截图", "Clear review": "清除复盘",
   "Computers": "电脑主机", "Hidden caches": "隐藏物资箱", "Cash registers": "收银机",
   "Mall first floor": "商场一层", "Mall second floor": "商场二层", "Show more": "显示更多",
   "Vestibules #1": "一号前厅", "Vestibules #2": "二号前厅", "Security #1": "一号安保室",
@@ -25,7 +44,7 @@ export const atlasLanguage = {
   "Outside this map.": "坐标超出当前地图范围。",
   "Choose a point inside this map.": "请选择当前地图范围内的位置。",
   "Use a saved screenshot from this location. Only the filename is read locally.": "请选择当前地图的对局截图。仅在本机读取文件名。",
-  "Show on map": "在地图上显示", "Retry": "重新加载", "Door locks": "锁门与钥匙",
+  "Show on map": "在地图上显示", "Retry": "重新加载", "Locks & keys": "锁具与钥匙",
   "Required item": "所需物品", "Check the activation switch.": "请核对相关开关状态。",
   "Story exit. This marks the pier door, not the boarding position.": "剧情撤离。此处为码头入口，实际登船点在门后。",
   "The trigger lies beyond the artwork.": "触发区域中心超出底图边界。",

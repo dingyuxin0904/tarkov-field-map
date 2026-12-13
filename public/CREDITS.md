@@ -2,6 +2,13 @@
 
 ## Additional locations
 
+See the [location review and source table](https://github.com/dingyuxin0904/tarkov-field-map/blob/main/MAP-REVIEW.md)
+for the community references used to check floor layouts. The additional walls,
+doorways, stair marks and dashed connections are approximate sketches. They
+do not indicate current door states or guarantee passage. The five new levels
+cover selected areas in Woods and Lighthouse. Optional detailed views on
+Ground Zero, Customs, Interchange and Reserve use Tarkov.dev tiles.
+
 Shebuka and the [Tarkov.dev SVG Maps contributors](https://github.com/the-hideout/tarkov-dev-svg-maps/tree/5a8b6115d1c0cf56f2ebaac1a96fa5ae3074d178)
 created the plans for Customs, Ground Zero, Interchange, The Lab, Lighthouse,
 Reserve, Shoreline, Streets of Tarkov, Terminal and Woods. The local copies use
@@ -37,7 +44,8 @@ respective authors.
 - We constrained the Shoreline upper levels to the resort and corrected
   the Scav Checkpoint and helipad elevation assignments. Ramps, hills,
   stacked decks and interiors may still have floor mismatches. The additional
-  plans have no separate hand-reviewed door or passage overlay.
+  sketches cover selected doors and passages only. All overlay drawings
+  retain the [CC BY-NC-SA 4.0 terms](./MAP-LICENSE.md).
 - Possible loot and container locations follow the rounding and grouping rules
   described for Factory. Door lock points show associated keys or cards. All
   markers describe a public snapshot and may differ from a particular raid.

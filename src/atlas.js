@@ -21,6 +21,13 @@ export function buildMap(data) {
   });
   const transits = data.transits.map(({ name, position: [x, y, z], target, edge }, i) =>
     ({ id: "transit-" + i, kind: "transit", x, z, name, floor: floorAt({ x, y, z }), target, edge }));
-  const all = [...exits, ...transits, ...landmarks, ...resourcePoints(data.resources, floorAt)];
-  return { ...data, ...projection, landmarks, points: all.map(p => ({ ...p, ...project(p) })) };
+  const details = data.details.map((area, index) => ({
+    ...area, ...project(area), angle: (area.angle || 0) + 180 - data.rotation,
+    floor: data.floors.findIndex(floor => floor.code === area.code), id: "passage-" + index,
+  }));
+  const passages = details.map(({ x, z, floor, name, id }) => ({
+    x, z, floor, name, id, kind: "passage", description: "Approximate layout. Check door and passage conditions in game.",
+  }));
+  const all = [...exits, ...transits, ...landmarks, ...passages, ...resourcePoints(data.resources, floorAt)];
+  return { ...data, ...projection, landmarks, details, points: all.map(p => ({ ...p, ...project(p) })) };
 }

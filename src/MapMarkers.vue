@@ -10,7 +10,7 @@ const props = defineProps({
 });
 defineEmits(["select"]);
 const map = inject("map");
-const order = ["exit", "landmark", "transit", "lock", "safe", "medical", "cache", "computer",
+const order = ["exit", "landmark", "transit", "passage", "lock", "safe", "medical", "cache", "computer",
   "tools", "crate", "bags", "register", "gear", "loose"];
 const sorted = computed(() => {
   const current = props.selected?.id;

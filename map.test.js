@@ -10,6 +10,7 @@ import { t } from "./src/language.js";
 import { planePoint, screenPoint } from "./src/useMapViewport.js";
 import { createMapServer } from "./server.mjs";
 import { catalog } from "./src/catalog.js";
+import { folderSnapshot, reviewBatch } from "./src/reviewBatch.js";
 import { buildMap, factoryMap } from "./src/atlas.js";
 
 const frame = "2026-02-03[07-09]_12.25, -1.50, -28.75_0, 0, 0, 1_12.00 (0).png";
@@ -121,7 +122,7 @@ const atlas = new Map(catalog.map(({ key }) => [key, key === "factory" ? factory
 test("covers all locations with reversible coordinates, valid floors and navigable transfers", () => {
   assert.equal(atlas.size, 13);
   const levels = [...atlas.values()].flatMap(m => m.floors);
-  assert.equal(levels.length, 55);
+  assert.equal(levels.length, 60);
   assert.equal(levels.filter(f => f.tiles).length, 26);
   assert.equal(levels.filter(f => f.tiles && !f.fallback).length, 22);
   for (const { key, en, zh } of catalog) {
@@ -237,8 +238,75 @@ test("serves every vector layer and limits remote artwork to map tiles", async (
       assert.doesNotMatch(svg, /<script\b|<foreignObject\b|\son\w+\s*=|(?:href|src)="https?:/i);
     }
     for (const floor of map.floors) {
+      if (floor.schematic) {
+        assert.ok(map.details.some(site => site.code === floor.code && site.outline));
+        continue;
+      }
       if (floor.tiles) assert.match(floor.tiles, /^[\w.-]+\/[\w-]+$/);
       else assert.ok(svg.includes('id="' + floor.id + '"'), map.key + " " + floor.id);
     }
+  }
+});
+
+test("orders valid captures by timestamp and resolves ties with modification time", () => {
+  const batch = reviewBatch([
+    { name: frame, lastModified: 80 },
+    { name: frame.replace("12.25", "27.1"), lastModified: 100 },
+    { name: frame.replace("07-09", "07-09-02"), lastModified: 3 },
+    { name: frame.replace("12.25", "99999") }, { name: "invalid.png" },
+  ], atlas.get("woods"));
+  assert.deepEqual(batch.entries.map(p => [p.x, p.time]), [[12.25, "07:09:02"], [27.1, "07:09"], [12.25, "07:09"]]);
+  assert.equal(batch.invalid, 1);
+  assert.equal(batch.outside, 1);
+});
+
+test("limits directory scans to top-level PNG metadata and supports cancellation", async () => {
+  const folder = {
+    async *values() {
+      yield { kind: "directory", name: "nested.png" };
+      yield { kind: "file", name: "other.pdf" };
+      yield { kind: "file", name: frame, getFile: async () => ({ lastModified: 20 }) };
+      yield { kind: "file", name: frame, getFile: async () => { throw new DOMException("Gone", "NotFoundError"); } };
+    },
+  };
+  const controller = new AbortController();
+  assert.deepEqual(await folderSnapshot(folder, controller.signal), [{ name: frame, lastModified: 20 }]);
+  controller.abort();
+  await assert.rejects(() => folderSnapshot(folder, controller.signal), { name: "AbortError" });
+});
+
+test("matches schematic sites to projected coordinates, tile paths and local height bands", () => {
+  let optional = 0;
+  for (const [key, map] of atlas) {
+    if (key === "factory") continue;
+    assert.ok(map.details.length);
+    for (const site of map.details) {
+      assert.ok(site.zh && site.passage && map.floors[site.floor].code === site.code, site.name);
+      assert.deepEqual(map.project(site), { u: site.u, v: site.v });
+      for (const [dx, dy, , , type = "door"] of site.doors || []) {
+        assert.ok(symbols[type]);
+        if (type !== "locked") continue;
+        const r = site.angle * Math.PI / 180;
+        const u = site.u + dx * Math.cos(r) - dy * Math.sin(r);
+        const v = site.v + dx * Math.sin(r) + dy * Math.cos(r);
+        assert.ok(map.points.some(p => p.kind === "lock" && p.floor === site.floor &&
+          Math.hypot(p.u - u, p.v - v) < .25), key + " " + site.code + " " + site.name);
+      }
+    }
+    for (const f of map.floors.filter(f => f.detailTiles)) {
+      assert.match(f.detailTiles, /^[\w.-]+\/[\w-]+$/);
+      assert.ok(map.svg && !f.tiles);
+      optional++;
+    }
+  }
+  assert.equal(optional, 10);
+  for (const [key,x,y,z,code] of [
+    ["woods",448.62,-12,65.58,"B1"], ["woods",448.62,1,65.58,"1F"],
+    ["lighthouse",-125,33,95,"B2"], ["lighthouse",-125,37,95,"B1"], ["lighthouse",-125,40,95,"1F"],
+    ["lighthouse",41,9,-625,"2F"], ["lighthouse",41,14,-625,"3F"], ["lighthouse",0,14,0,"1F"],
+    ["streets-of-tarkov",-67.01,6.02,59.32,"2F"], ["icebreaker",7.67,24.84,32.24,"D09"],
+  ]) {
+    const map = atlas.get(key);
+    assert.equal(map.floors[map.floorAt({ x, y, z })].code, code, key);
   }
 });

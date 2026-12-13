@@ -1,15 +1,17 @@
 <script setup>
-import { computed, provide, onMounted, onUnmounted, ref, watchEffect } from "vue";
+import { computed, provide, onMounted, onUnmounted, ref, shallowRef, watchEffect } from "vue";
 import {
   ChevronDown, ChevronLeft, ChevronRight, Expand, Globe2,
   Layers, LocateFixed, MapPinPlus, Maximize, Minimize, Minus, Mouse, Plus,
-  ScanLine, Undo2,
+  ScanLine, Undo2, X, Map as MapIcon,
 } from "@lucide/vue";
 import { catalog, mapName } from "./catalog.js";
 import MapPicker from "./MapPicker.vue";
 import CaptureReview from "./CaptureReview.vue";
+import ReferenceButton from "./ReferenceButton.vue";
 import MapArtwork from "./MapArtwork.vue";
 import TileFloor from "./TileFloor.vue";
+import AccessPlan from "./AccessPlan.vue";
 import FactoryDetails from "./FactoryDetails.vue";
 import MapMarkers from "./MapMarkers.vue";
 import LayerPanel from "./LayerPanel.vue";
@@ -27,9 +29,11 @@ const isFactory = map.key === "factory";
 const pinKey = "tarkov-field-map." + map.key + ".pins.v1";
 const chart = ref(null);
 const review = ref(null);
-const selectedFloor = ref(ground);
+const selectedFloor = ref(props.lastCapture?.floor ?? ground);
 const selected = ref(null);
 const capture = ref(props.lastCapture || null);
+const batch = shallowRef(null);
+const batchIndex = ref(0);
 const placingPin = ref(false);
 const saved = ref(loadPins());
 const faction = ref("All");
@@ -46,6 +50,9 @@ const {
   view, maxZoom, zoom, fit, frameLevel, focusPoint, zoomBy, wheel, start, move, end, keydown,
 } = useMapViewport(chart, placingPin, addPin, map);
 const floor = computed(() => floors[selectedFloor.value]);
+const detailed = ref(false);
+const displayed = computed(() => detailed.value && floor.value.detailTiles
+  ? { ...floor.value, tiles: floor.value.detailTiles, fallback: true } : floor.value);
 const pins = computed(() => saved.value.map((pin, index) =>
   ({ ...pin, id: "pin-" + index, kind: "pin", name: "Pin", number: index + 1 })));
 const floorPins = computed(() => pins.value.filter(pin => pin.floor === selectedFloor.value));
@@ -77,7 +84,13 @@ function loadPins() {
     const data = JSON.parse(localStorage.getItem(pinKey) || "[]");
     if (Array.isArray(data)) return data.filter(pin =>
       pin && Number.isFinite(pin.x) && Number.isFinite(pin.z) && containsPosition(pin) &&
-      Number.isInteger(pin.floor) && floors[pin.floor]);
+      Number.isInteger(pin.floor) && floors[pin.floor]).map(pin => {
+        // The original Woods and Lighthouse each had a single ground layer.
+        if (["woods", "lighthouse"].includes(map.key) && pin.floor === 0 && !pin.floorId) {
+          return { ...pin, floor: ground, floorId: floors[ground].id };
+        }
+        return pin;
+      });
   } catch { /* Local storage may be unavailable. */ }
   return [];
 }
@@ -112,7 +125,9 @@ function addPin(position) {
     notify(isFactory ? "Choose a point within the Factory plan." : "Choose a point inside this map.");
     return;
   }
-  saved.value.push({ x: position.x, z: position.z, floor: selectedFloor.value });
+  const pin = { x: position.x, z: position.z, floor: selectedFloor.value };
+  if (["woods", "lighthouse"].includes(map.key)) pin.floorId = floor.value.id;
+  saved.value.push(pin);
   placingPin.value = false;
   selected.value = null;
   savePins();
@@ -140,10 +155,19 @@ function selectPoint(item) {
   focusPoint(item);
 }
 
-function reviewCapture(value) {
+function reviewCapture(value, series = null, index = 0) {
+  batch.value = series;
+  batchIndex.value = index;
   capture.value = { ...value, floor: floorAt(value), id: "capture", name: "Last capture", kind: "capture" };
   emit("capture", capture.value);
   selectPoint(capture.value);
+  if (series) selected.value = null;
+}
+
+function clearBatch() {
+  if (selected.value?.kind === "capture") selected.value = null;
+  batch.value = capture.value = null;
+  emit("capture", null);
 }
 
 function changeFaction(value) {
@@ -210,7 +234,8 @@ onUnmounted(() => {
     </div>
     <MapPicker />
     <div class="header-actions">
-      <button id="review-button" class="primary" @click="review.open()"><ScanLine :size="17" />{{ t("Review capture") }}</button>
+      <ReferenceButton :initial-floor="selectedFloor" :initial-faction="faction" @notice="notify" />
+      <button id="review-button" class="primary" :title="t('Post-raid review')" @click="review.open()"><ScanLine :size="17" />{{ t("Review capture") }}</button>
       <span class="divider"></span>
       <label class="language">
         <Globe2 :size="16" /><span>{{ language === "en" ? "English" : "简体中文" }}</span><ChevronDown :size="14" />
@@ -237,11 +262,12 @@ onUnmounted(() => {
         :aria-label="(isFactory ? t('Factory floor plan') : mapName(map.entry)) + ' · ' + t(floor.name)" :data-zoom="zoom"
         @wheel.prevent="handleWheel" @keydown="keydown"
         @pointerdown="start" @pointermove="move" @pointerup="end" @pointercancel="end" @lostpointercapture="end">
-        <svg class="plan" :style="{ '--wall-width': wallWidth }" :viewBox="planBox" :width="view.w" :height="view.h">
-          <MapArtwork :floor="selectedFloor" :use-tiles="Boolean(floor.tiles && !tileStatus)"
+        <svg class="plan" :style="{ '--wall-width': wallWidth, '--outline-weight': Math.min(2.5, .68 + .12 * view.scale) + 'px' }" :viewBox="planBox" :width="view.w" :height="view.h">
+          <MapArtwork :floor="selectedFloor" :use-tiles="Boolean(displayed.tiles && !tileStatus)"
             @ready="ready = true" @error="notice = 'Floor plan could not load. Reload to try again.'" />
-          <TileFloor v-if="floor.tiles" :key="selectedFloor" :level="floor" :view="view" @status="tileStatus = $event" />
+          <TileFloor v-if="displayed.tiles" :key="selectedFloor" :level="displayed" :view="view" @status="tileStatus = $event" />
           <FactoryDetails v-if="ready && isFactory" :floor="selectedFloor" />
+          <AccessPlan v-if="ready && !isFactory" :floor="selectedFloor" :show="!hidden.has('passage')" />
         </svg>
         <MapMarkers v-if="ready" :view="view" :points="filtered" :pins="floorPins" :selected="selected"
           :capture="capture?.floor === selectedFloor ? capture : null" :placing="placingPin" @select="selectPoint" />
@@ -252,6 +278,8 @@ onUnmounted(() => {
           <button :aria-pressed="placingPin" @click="togglePlacement"><MapPinPlus :size="16" />{{ placingPin ? t("Cancel") : t("Place pin") }}</button>
           <button v-if="floorPins.length" :aria-label="t('Undo pin')" @click="removePin(floorPins.at(-1))"><Undo2 :size="16" /></button>
         </div>
+        <button v-if="floor.detailTiles" class="surface detail-toggle" :aria-pressed="detailed" :title="t('Online detail')"
+          :aria-label="t('Online detail')" @click="detailed = !detailed"><MapIcon :size="16" /><span>{{ t("Online detail") }}</span></button>
         <button v-if="capture" class="surface refocus" :aria-label="t('Locate capture')" @click="selectPoint(capture)"><LocateFixed :size="17" /></button>
       </div>
       <div class="compass" aria-hidden="true">
@@ -281,13 +309,26 @@ onUnmounted(() => {
       </div>
       <PointCard v-if="selected" :point="selected" @close="selected = null" @add="addPin(selected)"
         @remove="removePin(selected)" @focus="focusPoint(selected)" />
+      <div v-if="batch && !selected" class="batch-bar surface">
+        <button :aria-label="t('Older capture')" :disabled="batchIndex === batch.entries.length - 1"
+          @click="reviewCapture(batch.entries[batchIndex+1], batch, batchIndex+1)"><ChevronLeft :size="20" /></button>
+        <div>
+          <strong>{{ capture.date }} · {{ capture.time }}</strong>
+          <small>{{ batch.entries.length - batchIndex }} / {{ batch.entries.length }} · {{ t(floors[capture.floor].name) }}
+            · {{ t("Skipped") }} {{ batch.invalid + batch.outside }}</small>
+        </div>
+        <button :aria-label="t('Newer capture')" :disabled="batchIndex === 0"
+          @click="reviewCapture(batch.entries[batchIndex-1], batch, batchIndex-1)"><ChevronRight :size="20" /></button>
+        <button :aria-label="t('Clear review')" @click="clearBatch"><X :size="17" /></button>
+      </div>
       <div class="scale"><span :style="{ width: scaleDistance * view.scale + 'px' }"></span>{{ scaleDistance }} m</div>
       <div class="hint" v-if="!placingPin && !notice && ready">
         <span><Mouse :size="14" />{{ t("Drag") }}{{ language === 'en' ? ' · ' : '' }}{{ t("Pan") }}</span>
         <span><Mouse :size="14" />{{ t("Wheel") }}{{ language === 'en' ? ' · ' : '' }}{{ t("Zoom") }}</span>
       </div>
       <div role="status" :class="placingPin || notice || !ready ? 'toast' : 'sr-only'">{{ status }}</div>
-      <div v-if="floor.tiles && tileStatus" class="tile-warning" role="status">{{ t(tileStatus) }}</div>
+      <div v-if="floor.schematic" class="plan-tag surface">{{ t("Schematic") }}</div>
+      <div v-if="displayed.tiles && tileStatus" class="tile-warning" role="status">{{ t(tileStatus) }}</div>
     </section>
   </main>
   <CaptureReview ref="review" @capture="reviewCapture" />

@@ -38,7 +38,11 @@ for (const [group, entries] of [catalog.slice(1, 6), catalog.slice(6, 12), catal
         } else if (data.floors.length > 1) {
           await page.locator("#floors button").nth(data.floors.length - 1 - index).click();
         }
-        if (floor.tiles) {
+        if (floor.schematic) {
+          await expect(page.locator(".access-plan .site")).toHaveCount(data.details.filter(p => p.code === floor.code).length);
+          await expect(page.locator(".plan-tag")).toBeVisible();
+          await expect(page.locator(".tile-floor")).toHaveCount(0);
+        } else if (floor.tiles) {
           const image = page.locator(".tile-floor image").first();
           await expect(image).toBeAttached();
           expect(await image.evaluate(el => el.href.baseVal)).toContain("/maps/" + floor.tiles + "/");
@@ -140,4 +144,23 @@ test("shows a local fallback for Labs and frames compact floors without undoing 
   await chart.press("+");
   await level("3F").click();
   await expect(chart).toHaveAttribute("data-zoom", "1.35");
+});
+
+test("uses optional online details only by request and keeps the vector plan on failure", async ({ page }) => {
+  let requests = 0;
+  await page.route(tileHost, route => { requests++; return route.abort(); });
+  await page.goto("/#ground-zero");
+  await ready(page, "ground-zero");
+  expect(requests).toBe(0);
+  const detail = page.locator(".detail-toggle");
+  await detail.click();
+  await expect(page.locator(".tile-floor")).toHaveAttribute("visibility", "hidden");
+  await expect(page.locator(".tile-warning")).toBeVisible();
+  expect(requests).toBeGreaterThan(0);
+  await expect(page.locator("#art > svg > g:visible").first()).toBeVisible();
+  await detail.click();
+  await expect(page.locator(".tile-floor, .tile-warning")).toHaveCount(0);
+  await page.route(tileHost, mockTile);
+  await detail.click();
+  await expect(page.locator(".tile-floor")).toHaveAttribute("visibility", "visible");
 });

@@ -2,6 +2,23 @@
 
 ## 2026-12-13
 
+### Map review, floating reference and post-raid batches
+
+- Compared the other twelve locations with the community maps in the
+  [review log](./MAP-REVIEW.md). Added 51 searchable sketches with 81
+  door symbols. A projection test checks all 53 key and keycard symbols
+  against same-floor lock data. Coverage remains partial.
+- Added local floor sketches for Woods B1 and Lighthouse B2, B1, 2F and 3F.
+  The atlas now has 60 levels. Migrated older surface pins, corrected selected
+  Streets and Icebreaker height ranges and added ten optional detail views.
+- Added an independent Document Picture-in-Picture reference window and
+  one-shot folder and multi-file selection for post-raid review. Folder
+  selection is read-only and temporary. Further scans require a click.
+- Passed 17 Node tests and 24 Playwright tests locally on Edge. Tested
+  folder behavior with synthetic inputs and the floating document in
+  headless Edge. Exclusive fullscreen and game sessions were not tested.
+  No deployment or server changes.
+
 ### All 13 locations in the 2D viewer
 
 - Added the twelve locations beyond Factory and a bilingual switcher with

@@ -1,6 +1,6 @@
 import {
   KeyRound, ArrowRightLeft, Backpack, Box, BriefcaseMedical, Building2, DoorOpen, Gem, PackageOpen,
-  Vault, Wrench, Monitor, Archive, Store,
+  Route, Vault, Wrench, Monitor, Archive, Store,
 } from "@lucide/vue";
 import { floorAt, landmarks, project } from "../map.js";
 import resources from "./resources.json" with { type: "json" };
@@ -8,7 +8,8 @@ import { inChinese } from "./language.js";
 
 export const categories = {
   exit: { icon: DoorOpen, color: "#65e6a0", label: "Extractions" },
-  lock: { icon: KeyRound, color: "#ffe28a", label: "Door locks" },
+  lock: { icon: KeyRound, color: "#ffe28a", label: "Locks & keys" },
+  passage: { icon: Route, color: "#8cf2dd", label: "Doors & passages" },
   transit: { icon: ArrowRightLeft, color: "#60d6e5", label: "Transits" },
   safe: { icon: Vault, color: "#d3a0ff", label: "Safes & drawers" },
   medical: { icon: BriefcaseMedical, color: "#ff7773", label: "Medical bags" },
@@ -24,7 +25,7 @@ export const categories = {
 };
 
 const containers = {
-  lock: ["lock", "Door locks"],
+  lock: ["lock", "Locks & keys"],
   "civilian-body": ["gear", "Body"],
   "scav-body": ["gear", "Scav body"],
   "lab-technician-body": ["gear", "Body"],
