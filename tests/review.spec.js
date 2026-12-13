@@ -225,3 +225,132 @@ test("shortcut restores the newest valid position even without a newer file", as
   await expect(feedback).toContainText("没有找到带有效坐标的游戏截图");
   await expect(page.locator("#coord-x")).toHaveText("32.00");
 });
+
+test("folder updates follow new captures on both maps without a shortcut or image reads", async ({ page }) => {
+  await provideReferenceDocument(page);
+  await page.goto("/");
+  // Use a real directory handle scoped to this isolated browser context.
+  await page.evaluate(async oldName => {
+    const root = await navigator.storage.getDirectory();
+    window.folder = await root.getDirectoryHandle("Screenshots", { create: true });
+    await window.folder.getFileHandle(oldName, { create: true });
+    window.showDirectoryPicker = async options => {
+      window.requested = options.mode;
+      return window.folder;
+    };
+  }, filename(11, 11));
+  await page.locator(".reference-toggle").click();
+  const pip = page.frameLocator("iframe");
+  await page.locator("#review-button").click();
+  await page.locator("#start-folder-watch").click();
+  await expect(page.locator(".watch-bar")).toContainText("等待新截图");
+  await expect(page.locator("#fix")).toHaveCount(0);
+  await expect(pip.locator(".waiting-for-capture")).toBeVisible();
+  expect(await page.evaluate(() => window.requested)).toBe("read");
+  const create = name => page.evaluate(async name => {
+    await window.folder.getFileHandle(name, { create: true });
+  }, name);
+  await create("menu.png");
+  await create(filename(12, 16));
+  await expect(page.locator("#coord-x")).toHaveText("16.00");
+  await expect(pip.locator(".review-focus")).toContainText("11:12");
+  await create(filename(13, 23).replace("1.50", "-4.00"));
+  await expect(page.locator(".watch-bar")).toContainText("11:13");
+  await expect(page.locator("#coord-x")).toHaveText("23.00");
+  await expect(pip.locator("select").first()).toHaveValue("0");
+  await expect(pip.locator("#fix")).toBeVisible();
+  await page.locator("#stop-watching").press("Enter");
+  await expect(page.locator("#fix, .watch-bar")).toHaveCount(0);
+  await expect(pip.locator("#fix")).toHaveCount(0);
+  expect(await page.evaluate(async () => {
+    const names = [];
+    for await (const file of window.folder.values()) names.push(file.name);
+    return names.sort();
+  })).toEqual(["menu.png", filename(11, 11), filename(12, 16), filename(13, 23).replace("1.50", "-4.00")].sort());
+});
+
+test("polling handles empty folders and bursts, then stops on map change", async ({ page }) => {
+  await provideDirectory(page);
+  await page.goto("/");
+  await page.evaluate(() => {
+    window.entries = [];
+    Object.defineProperty(window, "FileSystemObserver", { value: undefined });
+  });
+  await page.clock.install();
+  await page.locator("#review-button").click();
+  await page.locator("#start-folder-watch").click();
+  await expect(page.locator(".watch-bar")).toBeVisible();
+  await page.evaluate(names => window.entries.push(...names),
+    [filename(21, 45), filename(19, 37), "inventory.png", filename(22, 5000)]);
+  await page.clock.fastForward(2500);
+  await expect(page.locator("#coord-x")).toHaveText("45.00");
+  await page.locator("#chart").press("ArrowLeft");
+  const view = await page.locator(".plan").getAttribute("viewBox");
+  await page.evaluate(name => window.entries.push(name), filename(18, 16));
+  await page.clock.fastForward(2500);
+  await expect(page.locator(".plan")).toHaveAttribute("viewBox", view);
+  await page.evaluate(() => { location.hash = "#woods"; });
+  await expect(page.locator("#art")).toHaveAttribute("data-map", "woods");
+  await expect(page.locator(".watch-bar")).toHaveCount(0);
+  const stoppedAt = await page.evaluate(() => window.scans);
+  await page.clock.fastForward(12000);
+  expect(await page.evaluate(() => window.scans)).toBe(stoppedAt);
+  await page.goBack();
+  await expect(page.locator("#art")).toHaveAttribute("data-map", "factory");
+  await expect(page.locator("#fix")).toHaveCount(0);
+});
+
+test("losing folder access stops automatic updates and drops the handle", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    Object.defineProperty(window, "FileSystemObserver", { value: undefined });
+    window.showDirectoryPicker = async () => ({
+      name: "Screenshots",
+      async *values() {
+        if (window.revoked) throw new DOMException("Revoked", "NotAllowedError");
+      },
+    });
+  });
+  await page.clock.install();
+  await page.locator("#review-button").click();
+  await page.locator("#start-folder-watch").click();
+  await expect(page.locator(".watch-bar")).toBeVisible();
+  await page.evaluate(() => { window.revoked = true; });
+  await page.clock.fastForward(2100);
+  await expect(page.locator(".watch-bar")).toHaveCount(0);
+  await expect(page.locator(".workspace > .toast")).toContainText("目录不可用");
+  await page.locator("#review-button").click();
+  await expect(page.locator("#rescan")).toHaveCount(0);
+});
+
+test("stopping cancels a pending scan and disconnecting releases the folder", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(name => {
+    window.FileSystemObserver = class {
+      constructor(callback) { window.change = () => callback([{ type: "appeared" }]); }
+      observe() {}
+      disconnect() { window.disconnected = true; }
+    };
+    window.showDirectoryPicker = async () => ({
+      name: "Screenshots",
+      async *values() {
+        if (window.added) yield {
+          kind: "file", name,
+          getFile: () => new Promise(resolve => { window.finish = () => resolve({ lastModified: 1 }); }),
+        };
+      },
+    });
+  }, filename(17, 33));
+  await page.locator("#review-button").click();
+  await page.locator("#start-folder-watch").click();
+  await expect(page.locator(".watch-bar")).toBeVisible();
+  await page.evaluate(() => { window.added = true; window.change(); });
+  await page.waitForFunction(() => Boolean(window.finish));
+  await page.locator("#review-button").click();
+  await page.getByText("解除绑定").click();
+  expect(await page.evaluate(() => window.disconnected)).toBe(true);
+  await page.evaluate(() => window.finish());
+  await expect(page.locator("#rescan")).toHaveCount(0);
+  await page.locator("#close").click();
+  await expect(page.locator("#fix, .watch-bar")).toHaveCount(0);
+});

@@ -2,7 +2,7 @@
 
 Explore 13 Tarkov locations across 60 interactive 2D levels. Find extractions,
 transits, landmarks and possible loot locations. Save personal pins and review
-post-raid screenshots using their filenames. The map runs locally in the browser.
+screenshots using their filenames. The map runs locally in the browser.
 
 [Development progress and map interface research](./PROGRESS.md)
 
@@ -53,7 +53,32 @@ Set the `PORT` environment variable to choose another port.
 - Choose **Review capture → Use sample** and submit the form to try an
   example. For a saved capture from the selected map, enter its original filename
   or choose the PNG. The browser uses its name without reading the image.
-  Each location remembers its most recent valid capture until the page reloads.
+  Each location remembers its most recent manual review until the page reloads.
+
+## Optional screenshot folder updates
+
+1. Open the viewer on localhost or HTTPS in desktop Edge or Chrome. Select
+   the correct location. The filename alone cannot identify the raid map.
+2. Open **Review capture** and use **Choose folder and start**. Grant read
+   access to the game's Screenshots directory. Wait for the status strip.
+   Existing files are skipped so a previous raid does not set the starting point.
+3. Open **Floating map** if desired. A new in-game PNG with valid in-bounds
+   coordinates updates both views, including the estimated floor. The manual
+   review shortcut and sharing checkbox are independent of this mode.
+4. Choose **Stop** to end the watch and clear the automatic marker. The
+   folder can be reused until you disconnect, switch maps or reload.
+   Watching is off by default and never resumes automatically.
+
+The browser checks names in the selected folder only. It uses file modification
+times to order shots with the same capture time. Invalid names, nested folders
+and older captures are ignored. The marker shows the last accepted screenshot
+position and stays there until the next sample. No key listener outside the
+map is required. Browser throttling or suspension can delay updates.
+
+The application never writes, deletes or uploads screenshots. Online tile
+requests can reveal the part of the map in view. See [game integration](#game-integration)
+for the authorization status and [technical notes](./MAP-REVIEW.md) for the
+observer and polling fallback.
 
 ## Post-raid review and floating reference
 
@@ -153,10 +178,10 @@ floors, especially on hills, stairs, ramps and Icebreaker decks.
 
 ## Game integration
 
-This release uses manual input for planning and post-raid review. Game process
-access, game file changes, network interception, automatic screenshot capture
-and directory monitoring are outside this release. The map shows the location
-at the selected capture time. It does not read live movement.
+This viewer supports manual review and an optional read-only screenshot
+folder watch. It has no game process access, file modifications, network
+interception, log reading, automatic key presses or screenshot capture.
+There is no movement information between screenshots.
 
 BSG documents screenshot coordinates for bug reports. Permission to use them
 for live third-party tracking has not been verified. See the

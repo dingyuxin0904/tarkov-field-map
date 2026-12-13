@@ -50,12 +50,21 @@ from the filename. A new screenshot provides a new sample. There is no
 movement data between captures in that method.
 
 This viewer uses a [read-only directory picker](https://developer.mozilla.org/en-US/docs/Web/API/Window/showDirectoryPicker)
-for a single user-requested post-raid scan. The directory handle stays in
-memory only for the current map. Each further scan requires a click or a
-configured shortcut with a map window focused. A user can opt in to display
-the selected post-raid sample in the [reference window](https://developer.chrome.com/docs/web-platform/document-picture-in-picture/).
-The viewer does not register global keys, capture screenshots, read logs,
-poll directories or delete files.
+for one-shot requests and an optional watch. Both use a handle held in
+memory for the current map only. In watch mode, the initial listing records
+existing names. Later changes are matched against that set. In each burst,
+the latest valid capture time wins, with modification time as a tiebreaker.
+Only one scan runs at a time. Cancellation discards pending results.
+
+The viewer uses [FileSystemObserver](https://developer.chrome.com/blog/file-system-observer)
+where available, with a recovery scan every 30 seconds. If the observer is
+unavailable or fails, a two-second timer checks for changes. Regaining focus
+or returning to the page also triggers a check. Background timer throttling
+can delay updates. The [floating window](https://developer.chrome.com/docs/web-platform/document-picture-in-picture/)
+shares accepted samples with the main view while watching. Manual review
+continues to use its separate opt-in control. The viewer does not register
+global keys, take screenshots, read logs or change any files.
+
 A community site's implementation does not establish authorization by BSG.
 See the [license agreement](https://www.escapefromtarkov.com/legals/license_agreement)
 and the [upstream usage restrictions](https://github.com/the-hideout/tarkov-dev-svg-maps/blob/5a8b6115d1c0cf56f2ebaac1a96fa5ae3074d178/README.md).

@@ -3,7 +3,7 @@ import { computed, provide, onMounted, onUnmounted, ref, shallowRef, watchEffect
 import {
   ChevronDown, ChevronLeft, ChevronRight, Expand, Globe2,
   Layers, LocateFixed, MapPinPlus, Maximize, Minimize, Minus, Mouse, Plus,
-  ScanLine, Undo2, X, Map as MapIcon,
+  ScanLine, Square, Undo2, X, Map as MapIcon,
 } from "@lucide/vue";
 import { catalog, mapName } from "./catalog.js";
 import MapPicker from "./MapPicker.vue";
@@ -30,6 +30,8 @@ const pinKey = "tarkov-field-map." + map.key + ".pins.v1";
 const chart = ref(null);
 const review = ref(null);
 const shareReview = ref(false);
+const watching = ref(false);
+const syncPosition = computed(() => watching.value || shareReview.value);
 const selectedFloor = ref(props.lastCapture?.floor ?? ground);
 const selected = ref(null);
 const capture = ref(props.lastCapture || null);
@@ -163,6 +165,23 @@ function selectPoint(item) {
   focusPoint(item);
 }
 
+function setWatching(enabled) {
+  if (watching.value === enabled) return;
+  watching.value = enabled;
+  clearBatch();
+  if (enabled) {
+    selected.value = null;
+    placingPin.value = false;
+    closeMobilePanel();
+  }
+}
+
+function updatePosition(position) {
+  if (!watching.value) return;
+  notice.value = "";
+  reviewCapture(position);
+}
+
 function reviewLatest(series) {
   const latest = series.entries[0];
   const previous = capture.value;
@@ -179,9 +198,10 @@ function reviewCapture(value, series = null, index = 0) {
   batch.value = series;
   batchIndex.value = index;
   capture.value = { ...value, floor: floorAt(value), id: "capture", name: "Last capture", kind: "capture" };
-  emit("capture", capture.value);
+  // Automatic markers belong to the current watch session, never map history.
+  if (!watching.value) emit("capture", capture.value);
   selectPoint(capture.value);
-  if (series) selected.value = null;
+  if (series || watching.value) selected.value = null;
 }
 
 function clearBatch() {
@@ -257,8 +277,9 @@ onUnmounted(() => {
     <MapPicker />
     <div class="header-actions">
       <ReferenceButton :initial-floor="selectedFloor" :initial-faction="faction" @notice="notify"
-        :capture="shareReview ? capture : null" :notice="shareReview && notice ? status : notice" @shortcut="review?.handleShortcut($event)" />
-      <button id="review-button" class="primary" :title="t('Post-raid review')" @click="review.open()"><ScanLine :size="17" />{{ t("Review capture") }}</button>
+        :capture="syncPosition ? capture : null" :watching="watching" :notice="syncPosition && notice ? status : notice"
+        @shortcut="review?.handleShortcut($event)" />
+      <button id="review-button" class="primary" :title="t(watching ? 'Watching screenshots' : 'Review capture')" @click="review.open()"><ScanLine :size="17" />{{ t("Review capture") }}</button>
       <span class="divider"></span>
       <label class="language">
         <Globe2 :size="16" /><span>{{ language === "en" ? "English" : "简体中文" }}</span><ChevronDown :size="14" />
@@ -332,6 +353,18 @@ onUnmounted(() => {
       </div>
       <PointCard v-if="selected" :point="selected" @close="selected = null" @add="addPin(selected)"
         @remove="removePin(selected)" @focus="focusPoint(selected)" />
+      <div v-if="watching" class="watch-bar surface" :class="{ raised: selected }">
+        <i aria-hidden="true"></i>
+        <div role="status" aria-live="polite">
+          <strong>{{ t("Watching screenshots") }}</strong>
+          <small v-if="capture">{{ capture.time }} · {{ t(floors[capture.floor].code) }}
+            · X {{ capture.x.toFixed(1) }} · Z {{ capture.z.toFixed(1) }}</small>
+          <small v-else>{{ t("Waiting for a new screenshot") }}</small>
+        </div>
+        <button id="stop-watching" type="button" :aria-label="t('Stop watching')" @click="review.stopWatching()">
+          <Square :size="13" />{{ t("Stop") }}
+        </button>
+      </div>
       <div v-if="batch && !selected" class="batch-bar surface">
         <button :aria-label="t('Older capture')" :disabled="batchIndex === batch.entries.length - 1"
           @click="reviewCapture(batch.entries[batchIndex+1], batch, batchIndex+1)"><ChevronLeft :size="20" /></button>
@@ -354,5 +387,6 @@ onUnmounted(() => {
       <div v-if="displayed.tiles && tileStatus" class="tile-warning" role="status">{{ t(tileStatus) }}</div>
     </section>
   </main>
-  <CaptureReview ref="review" v-model:share="shareReview" @capture="reviewCapture" @latest="reviewLatest" @notice="notify" />
+  <CaptureReview ref="review" v-model:share="shareReview" :watching="watching" @update:watching="setWatching"
+    @position="updatePosition" @capture="reviewCapture" @latest="reviewLatest" @notice="notify" />
 </template>

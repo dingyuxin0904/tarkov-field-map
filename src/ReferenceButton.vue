@@ -4,7 +4,7 @@ import { PictureInPicture2, X } from "@lucide/vue";
 import ReferencePlan from "./ReferencePlan.vue";
 import { t } from "./language.js";
 
-defineProps({ initialFloor: Number, initialFaction: String, capture: Object, notice: String });
+defineProps({ initialFloor: Number, initialFaction: String, capture: Object, notice: String, watching: Boolean });
 const emit = defineEmits(["notice", "shortcut"]);
 const target = shallowRef(null);
 let disposed = false;
@@ -59,6 +59,6 @@ onBeforeUnmount(() => {
     <span>{{ t(target ? "Close floating map" : "Floating map") }}</span>
   </button>
   <Teleport v-if="target" :to="target.document.body">
-    <ReferencePlan :initial-floor="initialFloor" :initial-faction="initialFaction" :capture="capture" :notice="notice" />
+    <ReferencePlan :initial-floor="initialFloor" :initial-faction="initialFaction" :capture="capture" :notice="notice" :watching="watching" />
   </Teleport>
 </template>

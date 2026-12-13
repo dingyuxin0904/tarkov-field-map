@@ -1,5 +1,17 @@
 // Place names and floor labels not covered by the public translations.
 export const atlasLanguage = {
+  "Automatic screenshot updates": "自动读取新截图", "Watching screenshots": "正在监听截图目录",
+  "New in-game PNG names update this map and the floating map. Choose the correct map first.":
+    "先选好地图。每次使用游戏内截图键后，主地图和悬浮地图将根据新截图文件名同步定位。",
+  "Choose folder and start": "选择目录并开启监听", "Start watching": "开启监听",
+  "Stop watching": "停止监听", "Stop": "停止", "Screenshot": "截图", "Back to map": "返回地图",
+  "Waiting for a new screenshot": "等待新截图",
+  "Use desktop Edge or Chrome on HTTPS or localhost to watch a folder.":
+    "目录监听需要在桌面版 Edge 或 Chrome 中使用 HTTPS 或本机地址打开。",
+  "Read only. Older files are skipped. Switching maps or reloading stops updates.":
+    "只读新截图，不删除、不上传。切换地图或刷新网页后停止监听。",
+  "BSG permission for use during raids is unconfirmed.": "尚未确认 BSG 允许在对局中使用此功能。",
+  "New screenshot outside this map. Check your selected location.": "新截图坐标超出地图范围，请确认当前地图。",
   "Review shortcut": "复盘快捷键", "Set shortcut": "设置按键", "Remove shortcut": "清除快捷键",
   "Press a key…": "请按键…", "Try F8 or Shift + R. Esc cancels.": "例如 F8 或 Shift + R，按 Esc 取消。",
   "Choose F2, F4, F7–F9, Insert, Pause, Scroll Lock, a letter or a digit. Shift is optional.":
@@ -23,8 +35,8 @@ export const atlasLanguage = {
   "Disconnect": "解除绑定", "Review latest": "复盘最新截图", "Checking filenames…": "正在检查文件名…",
   "Choose a folder or several PNGs. Check the map first. Coordinates can overlap between locations.":
     "选择目录或多张 PNG，自动显示最新有效截图。不同地图的坐标可能重叠，请先确认地图。",
-  "One scan per request. Names and timestamps only. No monitoring, deletion or uploads.":
-    "每次操作仅检查一次文件名和时间，不监听、不删除、不上传。",
+  "Only filenames and modification times are used. No files are changed or uploaded.":
+    "仅读取文件名和修改时间，不改动、不上传文件。",
   "No captures within this map.": "截图坐标都在本地图范围外，请检查所选地图。",
   "No valid raid screenshots found.": "没有找到带有效坐标的游戏截图。",
   "Folder unavailable. Choose it again or select PNG files.": "目录不可用，请重新选择目录或直接选择 PNG 文件。",

@@ -11,6 +11,7 @@ import { planePoint, screenPoint } from "./src/useMapViewport.js";
 import { createMapServer } from "./server.mjs";
 import { catalog } from "./src/catalog.js";
 import { folderSnapshot, reviewBatch } from "./src/reviewBatch.js";
+import { createScreenshotCursor } from "./src/screenshotWatch.js";
 import { buildMap, factoryMap } from "./src/atlas.js";
 
 const frame = "2026-02-03[07-09]_12.25, -1.50, -28.75_0, 0, 0, 1_12.00 (0).png";
@@ -327,4 +328,46 @@ test("keeps older PNGs and looks up file metadata only for tied timestamps", asy
   assert.equal(reads, 2);
   assert.deepEqual(result.entries.map(p => p.x), [12.25, 11.25, 12.25]);
   assert.equal(files.length, 3);
+});
+
+test("a screenshot watch skips history, picks the newest tie and ignores delayed or unrelated files", async () => {
+  const metadata = [];
+  const file = (name, lastModified) => ({
+    name, kind: "file",
+    async getFile() { metadata.push(name); return { lastModified }; },
+  });
+  const files = [file(frame, 90)];
+  const folder = { values: () => files.values() };
+  const check = await createScreenshotCursor(folder, atlas.get("woods"), new AbortController().signal);
+  const first = frame.replace("12.25", "14.25");
+  const second = frame.replace("12.25", "18.25");
+  files.push(file(second, 120), file(first, 105), file("menu.png", 200), file("ignored.txt", 201),
+    { name: "nested.png", kind: "directory" });
+  assert.equal((await check()).position.x, 18.25);
+  assert.equal((await check()).position, undefined);
+  assert.deepEqual(metadata, [second, first]);
+  files.push(file(frame.replace("07-09", "07-08"), 130), file(frame.replace("12.25", "9000"), 150));
+  assert.deepEqual(await check(), { position: undefined, outside: true, retry: false });
+  assert.equal((await check()).outside, false);
+});
+
+test("a transient file read can be retried but cancellation discards an in-flight position", async () => {
+  const files = [];
+  const controller = new AbortController();
+  const check = await createScreenshotCursor({ values: () => files.values() }, atlas.get("woods"), controller.signal);
+  let tries = 0;
+  files.push({
+    kind: "file", name: frame,
+    async getFile() {
+      if (++tries === 1) throw new DOMException("Busy", "NotReadableError");
+      return { lastModified: 1 };
+    },
+  });
+  assert.equal((await check()).retry, true);
+  assert.equal((await check()).position.x, 12.25);
+  files.push({
+    kind: "file", name: frame.replace("07-09", "07-10"),
+    async getFile() { controller.abort(); return { lastModified: 2 }; },
+  });
+  await assert.rejects(check, { name: "AbortError" });
 });

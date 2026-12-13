@@ -11,8 +11,8 @@ import TileFloor from "./TileFloor.vue";
 import AccessPlan from "./AccessPlan.vue";
 import FactoryDetails from "./FactoryDetails.vue";
 
-// A shared post-raid capture is a snapshot. Both cameras remain independent.
-const props = defineProps({ initialFloor: Number, initialFaction: String, capture: Object, notice: String });
+// Each new sample recenters the map. Between samples its camera remains independent.
+const props = defineProps({ initialFloor: Number, initialFaction: String, capture: Object, notice: String, watching: Boolean });
 const map = inject("map");
 const chart = ref(null);
 const selected = ref(null);
@@ -86,8 +86,9 @@ function select(point) {
       <button v-if="capture" class="review-focus" :aria-label="t('Locate capture')" @click="centerReview"
         :title="capture.date + ' · ' + capture.time + ' · ' + t(map.floors[capture.floor].name)">
         <LocateFixed :size="16" />
-        <span>{{ t("Review") }} · {{ capture.time }} · {{ t(map.floors[capture.floor].code) }}</span>
+        <span>{{ t(watching ? "Screenshot" : "Review") }} · {{ capture.time }} · {{ t(map.floors[capture.floor].code) }}</span>
       </button>
+      <span v-else-if="watching" class="waiting-for-capture">{{ t("Waiting for a new screenshot") }}</span>
       <span v-else>{{ selected ? t(selected.name) : level.schematic ? t("Schematic") : t("Reference only · No tracking") }}</span>
       <button :aria-label="t('Zoom out')" @click="zoomBy(1/1.35)"><Minus :size="16" /></button>
       <button :aria-label="t('Fit map')" @click="fit(); selected = null"><Expand :size="16" /></button>

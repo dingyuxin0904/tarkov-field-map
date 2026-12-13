@@ -2,6 +2,22 @@
 
 ## 2026-12-13
 
+### Optional read-only screenshot directory watch
+
+- Added explicit start, stop and disconnect controls for the current map.
+  Existing filenames form the initial baseline. Newly added files can
+  update the main view and the floating map together. No global hotkey,
+  automatic screenshot capture, screenshot modifications or deletions.
+- Added browser change notifications, two-second fallback checks, a
+  missed-event recovery scan and cancellation on map changes. Automatic
+  positions stay out of per-map review history.
+- Passed 20 Node tests and 31 browser tests. Verified a native Edge
+  picture-in-picture window with synthetic files in an isolated browser
+  directory. Tests cover burst ordering, temporary file errors, permission
+  loss, cancellation, fallback polling, switching maps and preserving files.
+- No live game session or real screenshot folder was used. Permission for
+  in-raid use under the BSG agreement remains unconfirmed. No deployment.
+
 ### Latest position feedback
 
 - Updated the review shortcut to distinguish a changed position from the
