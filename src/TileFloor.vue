@@ -1,50 +1,114 @@
 <script setup>
-import { computed, inject, reactive, watchEffect } from "vue";
+import { computed, inject, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from "vue";
+import { visibleTiles } from "./tileGrid.js";
+import { createTileLoader } from "./tileLoader.js";
 
 const props = defineProps({ level: Object, view: Object });
 const emit = defineEmits(["status"]);
 const map = inject("map");
-const states = reactive(new Map());
+const base = ref(null);
+const id = useId();
+const shown = shallowRef([]);
+const missing = shallowRef([]);
+const preview = shallowRef([]);
+let tiles = [];
+let loader, host;
+let frame, settle, deadline;
 
-// Convert the visible rectangle to the provider's tile grid. The URLs contain
-// only public map, level and tile indices. Never send filenames or pin data.
-const tiles = computed(() => {
-  const { u, v, w, h, scale } = props.view;
-  const [sx, tx, sy, ty] = map.tileTransform;
-  const [minX, maxX, minZ] = map.bounds;
-  const left = tx + sx * (map.rotation === 270 ? minZ : -maxX);
-  const top = ty + sy * (map.rotation === 270 ? minX : minZ);
-  const zoom = Math.max(map.minZoom, Math.min(map.maxZoom, Math.round(Math.log2(scale / sx))));
-  const span = map.tileSize / 2 ** zoom;
-  const width = span / sx, height = span / sy;
-  const from = (pos, margin, factor) => Math.max(0, Math.floor((pos * factor + margin) / span));
-  const startX = from(u - w / (2 * scale), left, sx);
-  const startY = from(v - h / (2 * scale), top, sy);
-  const endX = Math.min(2 ** zoom - 1, from(u + w / (2 * scale), left, sx));
-  const endY = Math.min(2 ** zoom - 1, from(v + h / (2 * scale), top, sy));
-  const result = [];
-  for (let x = startX; x <= endX; x++) {
-    for (let y = startY; y <= endY; y++) {
-      result.push({
-        href: "https://assets.tarkov.dev/maps/" + props.level.tiles + "/" + zoom + "/" + x + "/" + y + ".png",
-        x: x * width - left / sx, y: y * height - top / sy, width, height,
-      });
-    }
-  }
-  return result;
-});
-const failed = computed(() => tiles.value.some(tile => states.get(tile.href) === "error"));
-const loading = computed(() => tiles.value.some(tile => !states.has(tile.href)));
-watchEffect(() => {
-  const message = props.level.fallback ? "Offline plan · Approximate coverage"
+function paint() {
+  frame = undefined;
+  const { ready, failed } = loader;
+  shown.value = tiles.filter(tile => ready.has(tile.href));
+  missing.value = tiles.filter(tile => !ready.has(tile.href));
+  if (!missing.value.length) preview.value = [];
+  const loading = missing.value.length > failed;
+  const fallback = props.level.fallback && !shown.value.length && !preview.value.length;
+  const error = fallback ? "Offline plan · Approximate coverage"
     : "Some tiles are unavailable. Points remain accessible.";
-  emit("status", failed.value ? message : loading.value ? "Loading floor plan…" : "");
+  emit("status", loading ? "Loading floor plan…" : failed ? error : "");
+}
+
+function clearTimers() {
+  clearTimeout(settle);
+  clearTimeout(deadline);
+  deadline = undefined;
+}
+
+function refresh() {
+  clearTimers();
+  const next = props.level.tiles ? visibleTiles(map, props.level.tiles, props.view) : [];
+  // Only keep one earlier resolution, in the same map coordinates as the
+  // new grid. An interrupted zoom can still use the last complete preview.
+  if (next.length && tiles.length && next[0].width !== tiles[0].width) {
+    if (!preview.value.length || shown.value.length > tiles.length / 2) preview.value = shown.value;
+    if (preview.value[0]?.width === next[0].width) preview.value = [];
+  }
+  tiles = next;
+  loader.update(tiles);
+  host.cancelAnimationFrame(frame);
+  paint();
+}
+
+onMounted(() => {
+  const doc = base.value.ownerDocument;
+  host = doc.defaultView;
+  loader = createTileLoader(doc, () => {
+    frame ??= host.requestAnimationFrame(paint);
+  });
+  refresh();
 });
+
+watch([() => props.level.tiles, () => props.view], ([layer, view], [lastLayer, lastView]) => {
+  if (!loader) return;
+  if (layer !== lastLayer) {
+    tiles = [];
+    preview.value = [];
+    refresh();
+  } else if (layer) {
+    if (!tiles.length) return refresh();
+    if (view.w === lastView.w && view.h === lastView.h && view.scale === lastView.scale
+      && view.u === lastView.u && view.v === lastView.v) return;
+    // The SVG viewBox moves immediately. Wait briefly for the camera to
+    // settle before downloading, with a deadline for long drags.
+    loader.pause();
+    clearTimeout(settle);
+    settle = setTimeout(refresh, 85);
+    deadline ??= setTimeout(refresh, 450);
+  }
+});
+onBeforeUnmount(() => {
+  clearTimers();
+  loader?.update([]);
+  host?.cancelAnimationFrame(frame);
+});
+
+// Tile images can contain transparency. Cut out the loaded regions so old
+// streets or floor outlines never show through the incoming artwork.
+function rectangle({ x, y, width, height }) {
+  return `M${x} ${y}h${width}v${height}h${-width}Z`;
+}
+const gaps = computed(() => missing.value.map(rectangle).join(""));
+const outsidePreview = computed(() => rectangle({
+  x: -map.width, y: -map.height, width: map.width * 3, height: map.height * 3,
+}) + preview.value.map(rectangle).join(""));
 </script>
 
 <template>
-  <g class="tile-floor" :visibility="level.fallback && (failed || loading) ? 'hidden' : 'visible'">
-    <image v-for="tile in tiles" :key="tile.href" v-bind="tile" preserveAspectRatio="none"
-      @load="states.set(tile.href, 'loaded')" @error="states.set(tile.href, 'error')" />
+  <g ref="base" :clip-path="missing.length && shown.length ? 'url(#' + id + '-gaps)' : null">
+    <g :clip-path="preview.length && level.fallback ? 'url(#' + id + '-base)' : null">
+      <slot :use-tiles="!!shown.length && !missing.length" />
+    </g>
+    <g v-if="preview.length" class="tile-preview">
+      <image v-for="tile in preview" :key="tile.href" v-bind="tile" preserveAspectRatio="none" />
+    </g>
+  </g>
+  <g v-if="level.tiles" class="tile-floor" :visibility="shown.length || preview.length ? 'visible' : 'hidden'">
+    <defs>
+      <clipPath :id="id + '-gaps'"><path :d="gaps" /></clipPath>
+      <clipPath v-if="preview.length && level.fallback" :id="id + '-base'">
+        <path :d="outsidePreview" clip-rule="evenodd" />
+      </clipPath>
+    </defs>
+    <image v-for="tile in shown" :key="tile.href" v-bind="tile" preserveAspectRatio="none" />
   </g>
 </template>

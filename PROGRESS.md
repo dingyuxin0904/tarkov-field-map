@@ -2,6 +2,30 @@
 
 ## 2026-12-13
 
+### Faster online map zoom
+
+- Main and floating views now keep one preview level, fill gaps as each
+  tile arrives and mask old outlines under transparent areas. Missing
+  regions can still use the available preview or local drawing.
+- Wait for real dimensions, coalesce changes for 85 ms with a 450 ms
+  deadline, request the center first and discard obsolete work. Each
+  document keeps 96 recent images. The browser manages the disk cache.
+- Compared with `e8b3c32` in Edge using 12 centered wheel steps spaced
+  25 ms apart and a simulated 360 ms tile delay. At 1536 × 864, Customs
+  requested 42 tiles (previously 118), The Lab 48 (140) and The Labyrinth
+  24 (76). At 3840 × 2160, The Lab requested 135 (938).
+- In a separate Customs simulation, all tiles took 180 ms except one
+  fixed 1400 ms response. From the first wheel step, the first visible
+  detail at the final zoom changed from 1.70 s to 0.59 s. Full completion
+  changed from 1.71 s to 1.79 s, including the settling delay.
+- A live five-step sample at 1536 × 864 showed the first new tiles in
+  about one second on Customs and The Lab. The last tiles arrived after
+  2.9 s and 7.7 s respectively. Repeating the same zoom issued no new
+  requests. Results depend on the provider and network.
+- Passed 22 Node tests and 34 Edge browser tests, including partial
+  outages, reuse, rapid zoom, cancellation and floating floor changes.
+  No deployment.
+
 ### Optional read-only screenshot directory watch
 
 - Added explicit start, stop and disconnect controls for the current map.

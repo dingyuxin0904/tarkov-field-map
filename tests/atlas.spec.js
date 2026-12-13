@@ -164,3 +164,76 @@ test("uses optional online details only by request and keeps the vector plan on 
   await detail.click();
   await expect(page.locator(".tile-floor")).toHaveAttribute("visibility", "visible");
 });
+
+async function zoomBurst(page, steps) {
+  await page.locator("#chart").evaluate(async (chart, steps) => {
+    const bounds = chart.getBoundingClientRect();
+    for (let i = 0; i < steps; i++) {
+      chart.dispatchEvent(new WheelEvent("wheel", {
+        clientX: bounds.x + bounds.width / 2, clientY: bounds.y + bounds.height / 2,
+        deltaY: -100, bubbles: true, cancelable: true,
+      }));
+      await Promise.resolve();
+    }
+  }, steps);
+}
+
+test("keeps the previous plan and streams details at the final zoom past a slow tile", async ({ page }) => {
+  await page.setViewportSize({ width: 1536, height: 864 });
+  const requests = [];
+  const slow = Promise.withResolvers();
+  let zooming = false;
+  await page.route(tileHost, async route => {
+    if (zooming) {
+      requests.push(route.request().url());
+      if (requests.length === 2) await slow.promise;
+    }
+    await mockTile(route);
+  });
+  await page.goto("/#customs");
+  await ready(page, "customs");
+  await page.locator(".detail-toggle").click();
+  const tiles = page.locator(".tile-floor image");
+  await expect(tiles.first()).toBeVisible();
+  await expect(page.locator(".tile-warning")).toHaveCount(0);
+  const initial = await tiles.count();
+  zooming = true;
+  await zoomBurst(page, 12);
+  try {
+    await expect(page.locator(".tile-preview image")).toHaveCount(initial);
+    await expect(tiles.first()).toBeVisible();
+    await expect(page.locator(".tile-warning")).toBeVisible();
+    await expect(page.locator(".tile-preview").locator("..")).toHaveAttribute("clip-path", /-gaps/);
+  } finally {
+    slow.resolve();
+  }
+  await expect(page.locator(".tile-warning, .tile-preview")).toHaveCount(0);
+  const final = await tiles.evaluateAll(nodes => nodes.map(node => node.href.baseVal));
+  expect(final.length).toBeGreaterThan(1);
+  expect(new Set(requests.map(url => url.split("/").at(-3))).size).toBe(1);
+  expect([...requests].sort()).toEqual([...final].sort());
+  await page.locator("#chart").press("Home");
+  await expect(tiles).toHaveCount(initial);
+  await zoomBurst(page, 12);
+  await expect(tiles).toHaveCount(final.length);
+  expect(requests.length).toBe(final.length);
+});
+
+test("shows successful tiles through a partial outage and clears them on floor change", async ({ page }) => {
+  let failed = false;
+  await page.route(tileHost, route => {
+    if (!failed) {
+      failed = true;
+      return route.abort();
+    }
+    return mockTile(route);
+  });
+  await page.goto("/#the-lab");
+  await ready(page, "the-lab");
+  await expect(page.locator(".tile-warning")).toContainText("仍可查询点位");
+  await expect(page.locator(".tile-floor image").first()).toBeVisible();
+  await expect(page.locator("#art #First_Level")).toBeVisible();
+  await page.locator("#floors button").first().click();
+  await expect(page.locator(".tile-floor image").first()).toHaveAttribute("href", /labs_v4\/2nd\//);
+  await expect(page.locator(".tile-preview, .tile-warning, .tile-floor image[href*='/1st/']")).toHaveCount(0);
+});

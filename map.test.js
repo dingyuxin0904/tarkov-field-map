@@ -9,6 +9,8 @@ import { details, symbols } from "./src/factoryDetails.js";
 import { t } from "./src/language.js";
 import { planePoint, screenPoint } from "./src/useMapViewport.js";
 import { createMapServer } from "./server.mjs";
+import { visibleTiles } from "./src/tileGrid.js";
+import { createTileLoader } from "./src/tileLoader.js";
 import { catalog } from "./src/catalog.js";
 import { folderSnapshot, reviewBatch } from "./src/reviewBatch.js";
 import { createScreenshotCursor } from "./src/screenshotWatch.js";
@@ -119,6 +121,55 @@ test("projects and recovers positions after panning and zooming the floor plan",
 
 const atlas = new Map(catalog.map(({ key }) => [key, key === "factory" ? factoryMap :
   buildMap(JSON.parse(readFileSync(new URL("./src/atlas/" + key + ".json", import.meta.url), "utf8")))]));
+
+test("selects only visible tiles in center-first order after the viewport is measured", () => {
+  const map = {
+    bounds: [-256, 0, 0, 256], rotation: 180, tileTransform: [1, 0, 1, 0],
+    minZoom: 1, maxZoom: 5, tileSize: 256,
+  };
+  const view = { u: 96, v: 96, w: 768, h: 768, scale: 4 };
+  const grid = view => visibleTiles(map, "test/main", view);
+  assert.deepEqual(grid({ ...view, w: 1, h: 1 }), []);
+  assert.deepEqual(grid({ ...view, u: -200 }), []);
+  const tiles = grid(view);
+  assert.equal(tiles.length, 9);
+  assert.equal(tiles[0].href, "https://assets.tarkov.dev/maps/test/main/2/1/1.png");
+  const distances = tiles.map(t => Math.hypot(t.x + t.width / 2 - view.u, t.y + t.height / 2 - view.v));
+  assert.deepEqual(distances, [...distances].sort((a, b) => a - b));
+  assert.equal(grid({ ...view, u: 256, v: 256 }).length, 4);
+});
+
+test("reuses overlapping and recent images and ignores late responses after cancellation", () => {
+  const images = [];
+  const doc = { createElement() {
+    const image = { removeAttribute(name) { delete this[name]; } };
+    images.push(image);
+    return image;
+  } };
+  const loader = createTileLoader(doc, () => {});
+  const tiles = Array.from({ length: 150 }, (_, i) => ({ href: String(i) }));
+  loader.update(tiles);
+  assert.ok(images.length > 1 && images.length < tiles.length);
+  assert.equal(images[0].fetchPriority, "high");
+  const stale = images[0].onload;
+  const started = images.length;
+  loader.pause();
+  images[1].onload();
+  assert.equal(images.length, started);
+  loader.update(tiles.slice(1, 3));
+  stale();
+  assert.equal(images[0].src, undefined);
+  assert.deepEqual([...loader.ready], ["1"]);
+  images[2].onerror();
+  assert.equal(loader.failed, 1);
+  loader.update([]);
+  loader.update(tiles.slice(1, 3));
+  assert.equal(images.length, started + 1);
+  assert.equal(images.at(-1).src, "2");
+  assert.equal(loader.failed, 0);
+  images.at(-1).onload();
+  assert.deepEqual([...loader.ready], ["1", "2"]);
+});
 
 test("covers all locations with reversible coordinates, valid floors and navigable transfers", () => {
   assert.equal(atlas.size, 13);

@@ -70,8 +70,9 @@ function select(point) {
       @wheel.prevent="wheel" @keydown="keydown" @pointerdown="start" @pointermove="move"
       @pointerup="end" @pointercancel="end" @lostpointercapture="end">
       <svg class="plan" :width="view.w" :height="view.h" :viewBox="box" :style="{ '--wall-width': Math.min(.6, .2 + 1 / view.scale) }">
-        <MapArtwork :floor="floor" :use-tiles="Boolean(level.tiles && !tileStatus)" @error="error = true" />
-        <TileFloor v-if="level.tiles" :key="floor" :level="level" :view="view" @status="tileStatus = $event" />
+        <TileFloor v-slot="{ useTiles }" :level="level" :view="view" @status="tileStatus = $event">
+          <MapArtwork :floor="floor" :use-tiles="useTiles" @error="error = true" />
+        </TileFloor>
         <FactoryDetails v-if="map.key === 'factory'" :floor="floor" />
         <AccessPlan v-else :floor="floor" :show="showLabels" />
       </svg>

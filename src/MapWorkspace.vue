@@ -307,9 +307,10 @@ onUnmounted(() => {
         @wheel.prevent="handleWheel" @keydown="keydown"
         @pointerdown="start" @pointermove="move" @pointerup="end" @pointercancel="end" @lostpointercapture="end">
         <svg class="plan" :style="{ '--wall-width': wallWidth, '--outline-weight': Math.min(2.5, .68 + .12 * view.scale) + 'px' }" :viewBox="planBox" :width="view.w" :height="view.h">
-          <MapArtwork :floor="selectedFloor" :use-tiles="Boolean(displayed.tiles && !tileStatus)"
-            @ready="ready = true" @error="notice = 'Floor plan could not load. Reload to try again.'" />
-          <TileFloor v-if="displayed.tiles" :key="selectedFloor" :level="displayed" :view="view" @status="tileStatus = $event" />
+          <TileFloor v-slot="{ useTiles }" :level="displayed" :view="view" @status="tileStatus = $event">
+            <MapArtwork :floor="selectedFloor" :use-tiles="useTiles"
+              @ready="ready = true" @error="notice = 'Floor plan could not load. Reload to try again.'" />
+          </TileFloor>
           <FactoryDetails v-if="ready && isFactory" :floor="selectedFloor" />
           <AccessPlan v-if="ready && !isFactory" :floor="selectedFloor" :show="!hidden.has('passage')" />
         </svg>

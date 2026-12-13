@@ -35,7 +35,9 @@ Set the `PORT` environment variable to choose another port.
 - Choose **Hide all** to inspect the base plan. **Show all** restores the point layers.
 - **Online detail** optionally loads a more detailed tile set for ten levels
   across Ground Zero, Customs, Interchange and Reserve. These levels open
-  with local plans and fall back to them if the tiles fail.
+  with local plans. When zooming, the previous view stays in place as
+  the new tiles arrive. Areas that fail to load keep the available preview
+  or local drawing.
 - On Factory, expand **Map key** for doorways, locks, breachable doors, vaults and drops.
   Zoom in to read individual thresholds.
 - Select **All**, **PMC** or **Scav** under **Exit faction**. This filters
@@ -147,6 +149,10 @@ The build includes 11 SVG plans. The Labyrinth, Icebreaker, Customs level 4
 and Reserve levels 2–5 need internet access for the floor image. The Lab and
 Customs level 3 prefer online imagery and use older local drawings when
 unavailable. The browser requests visible tiles from `assets.tarkov.dev`.
+The main and floating maps load the center first and reuse recent images.
+Each document holds up to 96 recent images in addition to its visible layers.
+The browser handles disk caching under the provider's HTTP cache rules.
+A new region can still take several seconds to finish loading.
 The provider can see the requested location, floor, zoom and tile area.
 The viewer keeps filenames, screenshot contents, pins and parsed coordinates
 on the device. Search and point lists still work if tile requests fail.
@@ -207,7 +213,10 @@ on the same origin as earlier releases, so existing browser pins remain availabl
 `src/MapWorkspace.vue` coordinates floor selection and local pins.
 `src/atlas.js` and `src/projection.js` assemble location data and convert coordinates.
 `src/useMapViewport.js` handles panning, zooming and coordinate conversion.
-`src/MapArtwork.vue` switches SVG floor groups. `src/TileFloor.vue` loads visible tiles.
+`src/MapArtwork.vue` switches SVG floor groups. `src/TileFloor.vue` displays
+incoming tiles over the previous view. `src/tileGrid.js` selects visible
+tiles in order of distance to the center. `src/tileLoader.js` manages
+requests, cancellation and image reuse.
 `src/factoryDetails.js` stores additions in the original SVG coordinate system.
 `src/FactoryDetails.vue` draws the selected floor's corrections and `src/OpeningSymbol.vue`
 provides the same symbols for the plan and its key.

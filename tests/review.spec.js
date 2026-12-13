@@ -354,3 +354,41 @@ test("stopping cancels a pending scan and disconnecting releases the folder", as
   await page.locator("#close").click();
   await expect(page.locator("#fix, .watch-bar")).toHaveCount(0);
 });
+
+test("a floating tile plan keeps its own zoom preview and discards late images from another floor", async ({ page }) => {
+  await provideReferenceDocument(page);
+  const slow = Promise.withResolvers();
+  let delay = false;
+  await page.route("https://assets.tarkov.dev/maps/**", async route => {
+    if (delay && route.request().url().includes("/1st/")) await slow.promise;
+    await route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256"/></svg>',
+    });
+  });
+  await page.goto("/#the-lab");
+  await expect(page.locator(".tile-floor image").first()).toBeVisible();
+  await expect(page.locator(".tile-warning")).toHaveCount(0);
+  await page.locator(".reference-toggle").click();
+  const pip = page.frameLocator("iframe");
+  await expect(pip.locator(".tile-floor image").first()).toBeVisible();
+  await expect(pip.locator(".tile-warning")).toHaveCount(0);
+  delay = true;
+  try {
+    await pip.locator(".reference-chart").evaluate(chart => {
+      const bounds = chart.getBoundingClientRect();
+      for (let i = 0; i < 11; i++) chart.dispatchEvent(new WheelEvent("wheel", {
+        clientX: bounds.width / 2, clientY: bounds.y + bounds.height / 2, deltaY: -100, cancelable: true,
+      }));
+    });
+    await expect(pip.locator(".tile-preview image").first()).toBeAttached();
+    await expect(pip.locator(".tile-warning")).toBeVisible();
+    await pip.locator("select").first().selectOption("0");
+    await expect(pip.locator(".tile-floor image").first()).toHaveAttribute("href", /\/technical\//);
+  } finally {
+    slow.resolve();
+  }
+  await expect(pip.locator(".tile-warning, .tile-preview, image[href*='/1st/']")).toHaveCount(0);
+  await expect(page.locator(".tile-floor image").first()).toHaveAttribute("href", /\/1st\//);
+  await expect(page.locator("#chart")).toHaveAttribute("data-zoom", "1");
+});
