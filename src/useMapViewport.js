@@ -1,6 +1,7 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef } from "vue";
 import { height, project, unproject, width } from "../map.js";
 
+export const maxZoom = 12;
 const portrait = (w, h) => w < 600 && h > w * 1.3;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -64,7 +65,7 @@ export function useMapViewport(chart, floor, placing, addPin) {
 
   function zoomBy(factor, x = view.value.w / 2, y = view.value.h / 2) {
     const before = planePoint(view.value, x, y);
-    zoom.value = clamp(zoom.value * factor, 0.55, 8);
+    zoom.value = clamp(zoom.value * factor, 0.55, maxZoom);
     const after = planePoint(view.value, x, y);
     setCenter(center.value.u + before.u - after.u, center.value.v + before.v - after.v);
   }

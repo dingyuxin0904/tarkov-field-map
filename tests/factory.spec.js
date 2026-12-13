@@ -101,6 +101,47 @@ test("renders 3D, rotates, changes floors and retains 2D pointer and keyboard co
   await expect(chart).toHaveAccessibleName("Factory floor plan · Tunnels");
 });
 
+test("renders each 3D level and switches hardware detail at inspection scale", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  // Count triangles submitted by the real renderer, including the first frame
+  // after a floor change. No production debug API or GPU pixel readback needed.
+  await page.addInitScript(() => {
+    const gl = WebGL2RenderingContext.prototype;
+    const draw = gl.drawElements;
+    window.indexCounts = [];
+    gl.drawElements = function (mode, count, ...args) {
+      if (mode === this.TRIANGLES) window.indexCounts.push(count);
+      return draw.call(this, mode, count, ...args);
+    };
+  });
+  await openMap(page);
+  const chart = page.locator("#chart");
+  const largestBatch = () => page.evaluate(() => Math.max(0, ...window.indexCounts));
+  const reset = () => page.evaluate(() => { window.indexCounts.length = 0; });
+  await expect.poll(largestBatch).toBeGreaterThan(0);
+  const overview = await largestBatch();
+  await reset();
+  for (let i = 0; i < 9; i++) await chart.press("+");
+  await expect(chart).toHaveAttribute("data-zoom", "12");
+  await expect(page.getByRole("button", { name: "Zoom in" })).toBeDisabled();
+  await expect.poll(largestBatch).toBeGreaterThan(overview);
+  for (const name of ["Third floor", "Second floor", "Tunnels", "Ground floor"]) {
+    await reset();
+    await page.getByRole("button", { name, exact: true }).click();
+    await expect(chart).toHaveAccessibleName("Factory floor plan · " + name);
+    await expect.poll(largestBatch).toBeGreaterThan(0);
+    await expect(chart).toHaveAttribute("data-mode", "3d");
+  }
+  await reset();
+  await chart.press("Home");
+  await expect.poll(largestBatch).toBe(overview);
+  expect(errors).toEqual([]);
+});
+
 test("filters layers and navigates from search results to exits, transits and resources", async ({ page }) => {
   await openMap(page);
   const markers = page.locator(".marker");

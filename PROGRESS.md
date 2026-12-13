@@ -2,6 +2,28 @@
 
 ## 2026-12-13
 
+### Procedural model refinement
+
+- Kept the Vue and Three.js map independent of the Blender study. The browser
+  builds the structures from the existing plan and an original texture atlas.
+  No game integration, external assets or server-side rendering were added.
+- Added numbered silo skins, welded seams, hatch hardware, ladder cages, vents,
+  handrails, flanged pipe runs and service lines. Vessel numbers, materials
+  and equipment heights are illustrative.
+- Updated the office, catwalks, lockers, stairs, cargo yard, forklifts,
+  ventilation units, medical tent and tunnel surfaces. Moved decorative
+  equipment clear of wall lines and openings spotted during visual review.
+  The calibrated plan, points and screenshot projection are unchanged.
+- Increased the zoom limit from 8× to 12×. Each floor batches its hardware
+  into an indexed mesh. The overview skips the final range of fine details.
+  In a local Edge check the ground-floor structures used one draw per color
+  pass at both scales, with 87,732 triangles in the overview and 156,252 in
+  close-up, compared with 62,204 at both scales before this change. These
+  counts exclude the floor slab and shadow pass.
+- Verified the production build, 9 Node tests and 9 browser tests in Edge,
+  including all four 3D levels, zoom detail, 2D fallback and capture review.
+  Deployment still requires separate approval.
+
 ### Factory 3D map
 
 - Rebuilt the map interface with a Three.js cutaway and a switchable SVG plan.

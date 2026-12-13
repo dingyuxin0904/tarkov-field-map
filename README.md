@@ -27,6 +27,9 @@ Set the `PORT` environment variable to choose another port.
   Shift while dragging to rotate and tilt. On touch screens, pinch to zoom
   and twist with two fingers to rotate. Select a floor or hold Alt and scroll.
   With the map focused, use the arrows, plus, minus and Home.
+- For a closer look at the central tanks, search for **Silos** and select it.
+  Zoom up to 12× and use **Hide all** in the layer panel to clear the labels.
+  **Fit map** restores the original view.
 - Choose a category to browse all floors. Use its eye button to toggle visibility.
   Search for a location, container or example item. Selecting a result switches
   floors and focuses the point. Zoom in to separate crowded markers. The list
@@ -51,7 +54,8 @@ across all floors. Container and loot data indicate possible spawns. Check
 the in-raid exit list and door state. Gate 0 requirements differ by source.
 
 The 3D cutaway follows the bundled SVG floor outlines. Building heights, stairs,
-equipment, pipes and surface details are schematic. Use 2D to inspect the source
+equipment, pipes and surface details are schematic. Painted vessel numbers
+are illustrative and do not denote points of interest. Use 2D to inspect the source
 floor plan. The browser switches to 2D automatically if WebGL 2 is unavailable.
 See [data sources and limitations](./public/CREDITS.md).
 
@@ -93,8 +97,13 @@ on the same origin as earlier releases, so existing browser pins remain availabl
 `map.js` contains the filename parser and Factory projection.
 `src/App.vue` coordinates map state, floor selection and local pins.
 `src/useMapViewport.js` shares camera projection and input handling between modes.
-`src/factoryScene.js` and `src/industrialKit.js` construct the 3D scene on the
-client. The viewer caches visited floors and draws only on changes.
+`src/factoryScene.js` builds the cutaway on the client and caches visited floors.
+`src/industrialKit.js`, `src/siloHall.js` and `src/equipment.js` define the
+structures. `src/industrialGeometry.js` batches them into a single indexed
+mesh per floor, with the close-up parts at the end of the index buffer.
+`src/factorySurfaces.js` generates one shared texture atlas in the browser.
+`src/factoryFloor.js` draws floor wear and contact shadows from footprints.
+The viewer redraws on changes. No external model or texture service is required.
 `src/points.js` combines the local resource snapshot with routes and landmarks.
 `src/MapMarkers.vue` handles projected labels and collision checks.
 

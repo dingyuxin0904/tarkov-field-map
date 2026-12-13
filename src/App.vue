@@ -14,7 +14,7 @@ import LayerPanel from "./LayerPanel.vue";
 import PointCard from "./PointCard.vue";
 import { language, setLanguage, t } from "./language.js";
 import { categories, points } from "./points.js";
-import { useMapViewport } from "./useMapViewport.js";
+import { maxZoom, useMapViewport } from "./useMapViewport.js";
 
 const pinKey = "tarkov-field-map.factory.pins.v1";
 const chart = ref(null);
@@ -256,7 +256,7 @@ onUnmounted(() => {
           :aria-pressed="i === selectedFloor" @click="chooseFloor(i)">{{ ["B1", "1F", "2F", "3F"][i] }}</button>
       </div>
       <div class="zoom-tools surface">
-        <button :title="t('Zoom in')" :aria-label="t('Zoom in')" :disabled="zoom >= 8" @click="zoomBy(1.35)"><Plus :size="19" /></button>
+        <button :title="t('Zoom in')" :aria-label="t('Zoom in')" :disabled="zoom >= maxZoom" @click="zoomBy(1.35)"><Plus :size="19" /></button>
         <button :title="t('Zoom out')" :aria-label="t('Zoom out')" :disabled="zoom <= 0.55" @click="zoomBy(1 / 1.35)"><Minus :size="19" /></button>
         <button :title="t('Fit map')" :aria-label="t('Fit map')" @click="fit"><Expand :size="17" /></button>
       </div>
