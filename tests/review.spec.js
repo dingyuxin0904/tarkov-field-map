@@ -369,6 +369,12 @@ test("a floating tile plan keeps its own zoom preview and discards late images f
   await page.goto("/#the-lab");
   await expect(page.locator(".tile-floor image").first()).toBeVisible();
   await expect(page.locator(".tile-warning")).toHaveCount(0);
+  const openerRequests = [];
+  page.on("request", request => {
+    if (request.url().startsWith("https://assets.tarkov.dev/maps/") && request.frame() === page.mainFrame()) {
+      openerRequests.push(request.url());
+    }
+  });
   await page.locator(".reference-toggle").click();
   const pip = page.frameLocator("iframe");
   await expect(pip.locator(".tile-floor image").first()).toBeVisible();
@@ -391,4 +397,5 @@ test("a floating tile plan keeps its own zoom preview and discards late images f
   await expect(pip.locator(".tile-warning, .tile-preview, image[href*='/1st/']")).toHaveCount(0);
   await expect(page.locator(".tile-floor image").first()).toHaveAttribute("href", /\/1st\//);
   await expect(page.locator("#chart")).toHaveAttribute("data-zoom", "1");
+  expect(openerRequests).toEqual([]);
 });

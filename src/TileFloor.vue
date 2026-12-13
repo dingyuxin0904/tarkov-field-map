@@ -82,6 +82,14 @@ onBeforeUnmount(() => {
   host?.cancelAnimationFrame(frame);
 });
 
+// Vue creates SVG nodes in the opener before moving them into a floating
+// document. Set each keyed image's URL only after it reaches its owner.
+const vTileSrc = {
+  mounted(image, { value }) {
+    image.setAttribute("href", value);
+  },
+};
+
 // Tile images can contain transparency. Cut out the loaded regions so old
 // streets or floor outlines never show through the incoming artwork.
 function rectangle({ x, y, width, height }) {
@@ -99,7 +107,7 @@ const outsidePreview = computed(() => rectangle({
       <slot :use-tiles="!!shown.length && !missing.length" />
     </g>
     <g v-if="preview.length" class="tile-preview">
-      <image v-for="tile in preview" :key="tile.href" v-bind="tile" preserveAspectRatio="none" />
+      <image v-for="{ href, ...area } in preview" :key="href" v-bind="area" v-tile-src="href" preserveAspectRatio="none" />
     </g>
   </g>
   <g v-if="level.tiles" class="tile-floor" :visibility="shown.length || preview.length ? 'visible' : 'hidden'">
@@ -109,6 +117,6 @@ const outsidePreview = computed(() => rectangle({
         <path :d="outsidePreview" clip-rule="evenodd" />
       </clipPath>
     </defs>
-    <image v-for="tile in shown" :key="tile.href" v-bind="tile" preserveAspectRatio="none" />
+    <image v-for="{ href, ...area } in shown" :key="href" v-bind="area" v-tile-src="href" preserveAspectRatio="none" />
   </g>
 </template>

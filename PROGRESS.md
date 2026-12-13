@@ -22,6 +22,11 @@
   about one second on Customs and The Lab. The last tiles arrived after
   2.9 s and 7.7 s respectively. Repeating the same zoom issued no new
   requests. Results depend on the provider and network.
+- In a native Edge picture-in-picture check on The Lab, assigning SVG
+  image URLs after mounting eliminated duplicate requests in the opener.
+  Zooming the floating map six steps produced 20 tile request events
+  (previously 81) and left the main zoom unchanged. Browser request events
+  can include cache hits.
 - Passed 22 Node tests and 34 Edge browser tests, including partial
   outages, reuse, rapid zoom, cancellation and floating floor changes.
   No deployment.
