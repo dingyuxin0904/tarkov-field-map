@@ -1,8 +1,8 @@
 # Tarkov Field Map
 
-A local-first interactive map of Factory for route planning and post-raid
-review. Explore four floors, focus on landmarks, save personal pins and place
-a single capture on the plan using its filename.
+Explore Factory as a four-level 3D cutaway or a 2D floor plan. Find extractions,
+transits, landmarks and possible loot locations. Save personal pins and review
+a post-raid screenshot using its filename. The map runs locally in the browser.
 
 [Development progress and map interface research](./PROGRESS.md)
 
@@ -23,8 +23,16 @@ Set the `PORT` environment variable to choose another port.
 
 - The interface opens in Simplified Chinese. Select **English** or **简体中文**
   in the header to switch languages. The browser remembers the selection.
-- Select a floor or a landmark in the sidebar. Drag to pan and scroll to zoom.
-  When the map has keyboard focus, use the arrows, plus, minus and Home.
+- Drag to pan and scroll to zoom. In 3D, drag with the right button or hold
+  Shift while dragging to rotate and tilt. On touch screens, pinch to zoom
+  and twist with two fingers to rotate. Select a floor or hold Alt and scroll.
+  With the map focused, use the arrows, plus, minus and Home.
+- Choose a category to browse all floors. Use its eye button to toggle visibility.
+  Search for a location, container or example item. Selecting a result switches
+  floors and focuses the point. Zoom in to separate crowded markers. The list
+  retains every point even when nearby icons are hidden.
+- Select a marker to see its floor, coordinates, nearest landmark and any
+  access conditions. Use **Add pin here** to save the position.
 - Choose **Place pin**, then click the plan or press Enter to pin the center
   of the current view. **Undo pin** removes the last pin on the selected floor.
   The browser keeps pins locally between visits.
@@ -33,6 +41,19 @@ Set the `PORT` environment variable to choose another port.
   or choose the PNG. The browser uses its name without reading the image.
   Each new selection replaces the last capture marker. Invalid input preserves
   the previous marker.
+
+## Coverage and interpretation
+
+The Factory snapshot covers 8 extraction sites, 3 transits, 11 landmarks,
+160 container locations and 75 loose-loot locations. Two cabinets have four
+drawers each, giving 166 individual containers. The sidebar counts locations
+across all floors. Container and loot data indicate possible spawns. Check
+the in-raid exit list and door state. Gate 0 requirements differ by source.
+
+The 3D cutaway follows the bundled SVG floor outlines. Building heights, stairs,
+equipment, pipes and surface details are schematic. Use 2D to inspect the source
+floor plan. The browser switches to 2D automatically if WebGL 2 is unavailable.
+See [data sources and limitations](./public/CREDITS.md).
 
 ## Coordinate interpretation
 
@@ -57,7 +78,7 @@ and [game license agreement](https://www.escapefromtarkov.com/legals/license_agr
 
 ## Development
 
-The interface uses Vue 3 single-file components and Vite. Start a local
+The interface uses Vue 3, Three.js, Lucide and Vite. Start a local
 development server with hot reload, or build the static site into `dist/`.
 
 ```sh
@@ -71,7 +92,11 @@ on the same origin as earlier releases, so existing browser pins remain availabl
 
 `map.js` contains the filename parser and Factory projection.
 `src/App.vue` coordinates map state, floor selection and local pins.
-`src/useMapViewport.js` handles pointer, wheel and keyboard navigation.
+`src/useMapViewport.js` shares camera projection and input handling between modes.
+`src/factoryScene.js` and `src/industrialKit.js` construct the 3D scene on the
+client. The viewer caches visited floors and draws only on changes.
+`src/points.js` combines the local resource snapshot with routes and landmarks.
+`src/MapMarkers.vue` handles projected labels and collision checks.
 
 Run the production asset and coordinate tests, then the browser regression suite.
 
@@ -87,6 +112,6 @@ such as `fix: preserve the last valid capture`.
 
 ## Attribution
 
-The bundled SVG is licensed for noncommercial use under CC BY-NC-SA 4.0.
+The bundled SVG and its 3D adaptation are licensed under CC BY-NC-SA 4.0.
 See [map credits and source revisions](./public/CREDITS.md) and the
 [map license](./public/MAP-LICENSE.md).

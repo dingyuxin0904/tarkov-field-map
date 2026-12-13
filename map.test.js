@@ -3,6 +3,9 @@ import { after, before, test } from "node:test";
 import { once } from "node:events";
 import { build } from "vite";
 import { readCapture, project, unproject, containsPosition, floorAt, width, height, floors, landmarks } from "./map.js";
+import { categories, matches, points } from "./src/points.js";
+import { t } from "./src/language.js";
+import { planePoint, screenPoint } from "./src/useMapViewport.js";
 import { createMapServer } from "./server.mjs";
 
 const frame = "2026-02-03[07-09]_12.25, -1.50, -28.75_0, 0, 0, 1_12.00 (0).png";
@@ -32,6 +35,38 @@ test("aligns opposite Factory corners after the 90-degree rotation", () => {
 
 test("assigns boundary heights to the higher floor", () => {
   assert.deepEqual([-2, -1, 0, 2.99, 3, 5.99, 6, 11].map(floorAt), [0, 1, 1, 1, 2, 2, 3, 3]);
+});
+
+test("keeps Factory routes and spawn references searchable, translated and within bounds", () => {
+  const routes = points.filter(item => item.kind === "exit" || item.kind === "transit");
+  assert.equal(routes.filter(item => item.kind === "exit").length, 8);
+  assert.equal(routes.filter(item => item.kind === "transit").length, 3);
+  assert.ok(routes.every(item => item.faction && item.description && t(item.description) !== item.description));
+  const boxes = points.filter(item => item.items && item.kind !== "loose");
+  assert.equal(boxes.length, 160);
+  assert.equal(boxes.reduce((n, item) => n + item.count, 0), 166);
+  assert.equal(points.filter(item => item.kind === "loose").length, 75);
+  assert.equal(new Set(points.map(p => p.id)).size, points.length);
+  for (const point of points) {
+    assert.ok(containsPosition(point) && floors[point.floor] && categories[point.kind], point.name);
+    for (const label of [point.name, ...(point.items || [])]) {
+      assert.notEqual(label, t(label), label);
+      assert.ok(matches(point, label) && matches(point, t(label)));
+    }
+  }
+  assert.equal(points.find(item => matches(item, "3号门")).name, "Gate 3");
+  assert.equal(points.find(item => matches(item, "office window")).floor, 3);
+});
+
+test("projects and recovers positions after pan, zoom, rotation and tilt", () => {
+  for (const [yaw, pitch, scale] of [[0, Math.PI / 2, 0.55], [0.54, 0.73, 6], [-1.06, 1.08, 8], [3.5, 0.36, 51]]) {
+    const view = { u: 48.5, v: 81, w: 925, h: 670, yaw, pitch, scale };
+    for (const point of points) {
+      const { x, y } = screenPoint(view, point);
+      const restored = unproject(planePoint(view, x, y));
+      assert.ok(Math.hypot(restored.x - point.x, restored.z - point.z) < 1e-9);
+    }
+  }
 });
 
 let server;

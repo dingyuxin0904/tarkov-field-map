@@ -1,5 +1,23 @@
 # Development progress
 
+## 2026-12-13
+
+### Factory 3D map
+
+- Rebuilt the map interface with a Three.js cutaway and a switchable SVG plan.
+  The four levels share camera controls, point selection and local storage.
+- Added layer visibility, cross-floor search and details for 8 exits, 3 transits,
+  11 landmarks, 160 possible container locations and 75 loose-loot locations.
+  The [data notes](./public/CREDITS.md) explain the snapshot and approximations.
+- Preserved Simplified Chinese and English, existing pins, and manual
+  post-raid capture review. The browser builds the scene from static assets.
+- Verified 8 Node tests and 8 Playwright tests locally. Coverage includes
+  projection round trips, 3D orbit, floor navigation, marker coordinates,
+  local capture handling, mobile layout and WebGL fallback.
+
+Task navigation and additional maps remain future work. Production deployment
+is pending separate approval.
+
 ## 2026-12-09
 
 ### Available on main
@@ -16,7 +34,7 @@ At `b13d2bc`, all six coordinate and static-serving tests and all five browser t
 
 The Chinese Wiki's Labyrinth and Factory maps associate markers with a floor, coordinates, a category and a description. The left panel filters markers, the central map displays them, and the right panel connects tasks to locations. Selecting an extraction point on the Labyrinth map opens its conditions. [Labyrinth reference](https://www.eftarkov.com/map/6733700029c367a3d40b02af) · [Factory reference](https://www.eftarkov.com/map/55f2d3fd4bdc2d5f408b4567)
 
-Category filters, marker details and task-to-location navigation are proposals for a future Factory iteration. Implementation is on hold. The main data work would be to verify each point's floor, coordinates and conditions and confirm the reuse terms for its source. These features can use per-map static data and run in the browser.
+At this stage the research covered category filters, marker details and task-to-location navigation. Implementation was deferred.
 
 ### Deployment
 

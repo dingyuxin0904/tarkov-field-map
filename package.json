@@ -2,7 +2,7 @@
   "name": "tarkov-field-map",
   "version": "0.1.0",
   "private": true,
-  "description": "A local-first Factory map for planning and post-raid screenshot review.",
+  "description": "An interactive 3D Factory map for planning and local post-raid review.",
   "type": "module",
   "engines": { "node": ">=22.12.0" },
   "scripts": {
@@ -13,6 +13,8 @@
     "test:browser": "playwright test"
   },
   "dependencies": {
+    "@lucide/vue": "1.91.0",
+    "three": "0.180.0",
     "vue": "3.5.47"
   },
   "devDependencies": {
