@@ -131,7 +131,11 @@ test("filters layers and navigates from search results to exits, transits and re
   await results.first().click();
   await expect(card).toContainText("Physical Bitcoin");
   await expect(card).toContainText("Possible spawn");
+  await search.fill("保险箱");
+  await expect(results).toHaveCount(4);
+  await expect(page.locator(".result-row").filter({ hasText: "Drawer" })).toHaveCount(0);
   await search.fill("Drawer");
+  await expect(results).toHaveCount(2);
   await results.filter({ hasText: "× 4" }).first().click();
   await expect(card).toContainText("Drawer × 4");
   await search.fill("missing-item");

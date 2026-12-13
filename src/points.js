@@ -4,7 +4,7 @@ import {
 } from "@lucide/vue";
 import { floorAt, landmarks, project } from "../map.js";
 import resources from "./resources.json" with { type: "json" };
-import { t } from "./language.js";
+import { inChinese } from "./language.js";
 
 export const categories = {
   exit: { icon: DoorOpen, color: "#65e6a0", label: "Extractions" },
@@ -83,11 +83,13 @@ export const points = [
 ].map(point => ({ ...point, ...project(point) }));
 
 export function matches(point, query) {
-  const words = [point.name, categories[point.kind].label, ...(point.items || [])];
-  const terms = words.flatMap(word => [word, t(word)]);
   const normalize = value => value.replace(/\s+/g, "").toLowerCase();
   const needle = normalize(query);
-  return terms.some(term => normalize(term).includes(needle));
+  const terms = word => [normalize(word), normalize(inChinese(word))];
+  // A partial name should match the actual point, not its siblings in a group.
+  if (terms(categories[point.kind].label).includes(needle)) return true;
+  return [point.name, ...(point.items || [])].some(word =>
+    terms(word).some(term => term.includes(needle)));
 }
 
 export function nearestLandmark(point) {

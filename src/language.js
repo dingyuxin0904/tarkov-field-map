@@ -189,6 +189,10 @@ export function setLanguage(value) {
   } catch { /* Keep the selection for this visit. */ }
 }
 
+export function inChinese(source) {
+  return Object.hasOwn(chinese, source) ? chinese[source] : source;
+}
+
 export function t(source) {
-  return language.value === "zh-CN" && Object.hasOwn(chinese, source) ? chinese[source] : source;
+  return language.value === "zh-CN" ? inChinese(source) : source;
 }

@@ -9,6 +9,8 @@
 - Added layer visibility, cross-floor search and details for 8 exits, 3 transits,
   11 landmarks, 160 possible container locations and 75 loose-loot locations.
   The [data notes](./public/CREDITS.md) explain the snapshot and approximations.
+- Search accepts Chinese and English together. Partial container names match
+  the container itself, and full layer names match the entire group.
 - Preserved Simplified Chinese and English, existing pins, and manual
   post-raid capture review. The browser builds the scene from static assets.
 - Verified 8 Node tests and 8 Playwright tests locally. Coverage includes
