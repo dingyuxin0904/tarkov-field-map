@@ -51,3 +51,23 @@
   .detail-toggle span { display: none; }
   .detail-toggle { padding: 0 8px; }
 }
+
+.review-settings { margin: 0 0 16px; padding: 0 0 15px; border-bottom: 1px solid #364451; }
+.shortcut-row, .shortcut-row label, .share-toggle { display: flex; align-items: center; gap: 8px; }
+.shortcut-row label { flex: 1; }
+.shortcut-row button { height: 30px; min-width: 26px; border-radius: 5px; color: var(--soft); }
+#review-key { background: #131b23; padding: 0 12px; color: var(--gold); border: 1px solid #475461; font-size: 13px; }
+#review-key[aria-pressed=true] { border-color: var(--gold); }
+.review-settings small { display: block; color: #a3b4c3; line-height: 1.5; margin: 6px 0 11px; }
+.share-toggle { cursor: pointer; }
+.share-toggle input { width: 16px; height: 16px; margin: 0; accent-color: var(--gold); }
+.reference-controls .review-focus {
+  flex: 1; min-width: 0; gap: 6px; color: #86caff; padding: 0 6px;
+  background: #192b3b; border: 1px solid #345372; text-align: left;
+}
+.reference-controls .review-focus span { color: inherit; }
+@media (max-height: 680px) {
+  #review { padding: 16px; }
+  .review-settings { padding-bottom: 10px; margin-bottom: 10px; }
+  .review-import { padding: 10px; margin: 10px 0; }
+}

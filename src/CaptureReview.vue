@@ -1,12 +1,17 @@
 <script setup>
 import { inject, onUnmounted, ref, shallowRef } from "vue";
-import { FolderOpen, RefreshCw, X } from "@lucide/vue";
+import { FolderOpen, Keyboard, RefreshCw, X } from "@lucide/vue";
 import { readCapture } from "../map.js";
 import { folderSnapshot, reviewBatch } from "./reviewBatch.js";
 import { mapName } from "./catalog.js";
 import { t } from "./language.js";
+import { isReviewRequest, loadShortcut, saveShortcut, shortcutCode, shortcutLabel } from "./reviewShortcut.js";
 
-const emit = defineEmits(["capture"]);
+const emit = defineEmits(["capture", "notice"]);
+const share = defineModel("share", { type: Boolean, default: false });
+const shortcut = ref(loadShortcut());
+const recording = ref(false);
+const keyMessage = ref("");
 const map = inject("map");
 const isFactory = map.key === "factory";
 const example = map.points.find(point => point.kind === "exit" && !point.edge) || map.points[0];
@@ -21,7 +26,41 @@ const directoryInput = ref(null);
 const busy = ref(false);
 let controller;
 
+function changeKey(code) {
+  recording.value = false;
+  shortcut.value = code;
+  keyMessage.value = saveShortcut(code) ? "" : "Shortcut saved for this page only.";
+}
+
+function record(event) {
+  if (!recording.value || event.key === "Tab") return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (event.key === "Escape") {
+    recording.value = false;
+    keyMessage.value = "";
+    return;
+  }
+  if (event.repeat || event.isComposing || event.key === "Shift") return;
+  const code = shortcutCode(event);
+  if (code) changeKey(code);
+  else keyMessage.value = "Choose F2, F4, F7–F9, Insert, Pause, Scroll Lock, a letter or a digit. Shift is optional.";
+}
+
+async function handleShortcut(event) {
+  if (busy.value || dialog.value.open || !isReviewRequest(event, shortcut.value)) return;
+  event.preventDefault();
+  if (!folder.value) {
+    if (event.target.ownerDocument === document) open();
+    else emit("notice", "Select a screenshot folder in the main map first.");
+    return;
+  }
+  emit("notice", "Checking filenames…");
+  await scan(false);
+}
+
 function cancelScan() {
+  recording.value = false;
   controller?.abort();
   busy.value = false;
 }
@@ -35,7 +74,7 @@ function showBatch(files) {
   }
   emit("capture", batch.entries[0], batch);
   filename.value = "";
-  dialog.value.close();
+  if (dialog.value.open) dialog.value.close();
 }
 
 async function scan(choose) {
@@ -44,6 +83,7 @@ async function scan(choose) {
   error.value = "";
   controller = new AbortController();
   const { signal } = controller;
+  const fromShortcut = !dialog.value.open;
   busy.value = true;
   try {
     const selected = choose ? await window.showDirectoryPicker({
@@ -59,11 +99,15 @@ async function scan(choose) {
       error.value = "Folder unavailable. Choose it again or select PNG files.";
     }
   } finally {
-    if (!signal.aborted) busy.value = false;
+    if (!signal.aborted) {
+      busy.value = false;
+      if (fromShortcut) emit("notice", error.value || "Review refreshed.");
+    }
   }
 }
 
 function open() {
+  keyMessage.value = "";
   error.value = "";
   dialog.value.showModal();
   input.value.focus();
@@ -94,7 +138,7 @@ function submit() {
   }
 }
 
-defineExpose({ open });
+defineExpose({ open, handleShortcut });
 </script>
 
 <template>
@@ -121,7 +165,22 @@ defineExpose({ open });
           <button type="button" :disabled="busy" @click="folder = null"><X :size="14" />{{ t("Disconnect") }}</button>
         </div>
         <small v-if="folder">{{ t("Folder access ends when you change maps or reload.") }}</small>
-        <small>{{ t(busy ? "Checking filenames…" : "One scan per click. Names and timestamps only. No monitoring, deletion or uploads.") }}</small>
+        <small>{{ t(busy ? "Checking filenames…" : "One scan per request. Names and timestamps only. No monitoring, deletion or uploads.") }}</small>
+      </div>
+      <div class="review-settings">
+        <div class="shortcut-row">
+          <label for="review-key"><Keyboard :size="16" />{{ t("Review shortcut") }}</label>
+          <button type="button" id="review-key" :aria-pressed="recording" :disabled="busy"
+            @click="recording = !recording; keyMessage = ''" @keydown="record" @blur="recording = false">
+            {{ recording ? t("Press a key…") : shortcut ? shortcutLabel(shortcut) : t("Set shortcut") }}
+          </button>
+          <button type="button" v-if="shortcut" :aria-label="t('Remove shortcut')" @click="changeKey('')"><X :size="15" /></button>
+        </div>
+        <small role="status">{{ t(keyMessage || (recording ? "Try F8 or Shift + R. Esc cancels."
+          : "After the raid, focus either map and press once to review the latest capture.")) }}</small>
+        <label class="share-toggle"><input type="checkbox" id="share-review" v-model="share">
+          {{ t("Show the review point on the floating map") }}
+        </label>
       </div>
       <label for="filename">{{ t("Screenshot filename") }}</label>
       <input id="filename" ref="input" v-model="filename" type="text" placeholder="YYYY-MM-DD[HH-MM]_…" autocomplete="off" spellcheck="false">

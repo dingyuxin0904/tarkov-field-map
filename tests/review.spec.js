@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 const filename = (minute, x) => "2026-12-13[11-" + minute + "]_" + x + ", 1.50, 39.00_0, 0, 0, 1_15.00 (0).png";
 const inputs = [filename(11, 12), filename(12, 17), "inventory.png", filename(13, 8000)];
 
-test("reads only on request, orders by game time and releases the selected folder", async ({ page }) => {
+async function provideDirectory(page) {
   await page.addInitScript(names => {
     window.scans = 0;
     window.entries = names;
@@ -21,6 +21,10 @@ test("reads only on request, orders by game time and releases the selected folde
       };
     };
   }, inputs);
+}
+
+test("reads only on request, orders by game time and releases the selected folder", async ({ page }) => {
+  await provideDirectory(page);
   await page.goto("/");
   await page.locator("#review-button").click();
   await page.locator("#choose-folder").click();
@@ -64,7 +68,7 @@ test("multi-select works without folder access and a failed import preserves the
   await expect(page.locator("#fix, .batch-bar")).toHaveCount(0);
 });
 
-test("a separate reference document navigates independently without the review marker", async ({ page }) => {
+async function provideReferenceDocument(page) {
   // Use a second document in CI, including headless browsers without a PiP window manager.
   await page.addInitScript(() => {
     Object.defineProperty(window, "documentPictureInPicture", { value: {
@@ -81,6 +85,10 @@ test("a separate reference document navigates independently without the review m
       },
     } });
   });
+}
+
+test("a separate reference document navigates independently without the review marker", async ({ page }) => {
+  await provideReferenceDocument(page);
   await page.goto("/#woods");
   await page.locator(".markers").waitFor();
   await page.locator(".reference-toggle").click();
@@ -115,4 +123,73 @@ test("old pins remain on the surface after adding basement layers", async ({ pag
     await expect(page.locator(".point-card")).toContainText("局部示意图");
     await expect(page.locator("#chart")).not.toHaveAttribute("data-zoom", "1");
   }
+});
+
+test("records one shortcut, ignores typing and repeats, and forgets the folder at reload", async ({ page }) => {
+  await provideDirectory(page);
+  await page.goto("/");
+  const key = page.locator("#review-key");
+  await page.locator("#review-button").click();
+  await key.click();
+  await page.keyboard.press("ArrowRight");
+  await expect(key).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(key).toHaveAttribute("aria-pressed", "false");
+  await key.click();
+  await page.keyboard.press("Shift+r");
+  await expect(key).toHaveText("Shift + R");
+  await page.locator("#choose-folder").click();
+  await expect(page.locator(".batch-bar")).toContainText("11:12");
+  const scans = () => page.evaluate(() => window.scans);
+  await page.evaluate(name => window.entries.push(name), filename(17, 29));
+  await page.locator(".search-wrap input").press("Shift+r");
+  await page.locator("#chart").press("r");
+  expect(await scans()).toBe(1);
+  await page.keyboard.down("Shift");
+  await page.keyboard.down("r");
+  await expect(page.locator(".batch-bar")).toContainText("11:17");
+  await page.keyboard.down("r");
+  await page.keyboard.up("r");
+  await page.keyboard.up("Shift");
+  expect(await scans()).toBe(2);
+  await page.reload();
+  await page.locator("#chart").press("Shift+r");
+  await expect(key).toHaveText("Shift + R");
+  expect(await scans()).toBe(0);
+  await page.locator(".shortcut-row button").last().click();
+  await page.locator("#close").click();
+  await page.locator("#chart").press("Shift+r");
+  await expect(page.locator("#review")).not.toBeVisible();
+});
+
+test("shared post-raid captures follow the selected floor and clear in both windows", async ({ page }) => {
+  await provideDirectory(page);
+  await provideReferenceDocument(page);
+  await page.goto("/");
+  await page.locator("#review-button").click();
+  await page.locator("#review-key").click();
+  await page.keyboard.press("F8");
+  await page.locator("#share-review").check();
+  await page.locator("#choose-folder").click();
+  await expect(page.locator(".batch-bar")).toContainText("11:12");
+  await page.locator(".reference-toggle").click();
+  const pip = page.frameLocator("iframe");
+  await expect(pip.locator("#fix")).toBeVisible();
+  await expect(pip.locator(".review-focus")).toContainText("11:12");
+  await pip.locator("select").first().selectOption("0");
+  await expect(pip.locator("#fix")).toHaveCount(0);
+  await pip.locator(".review-focus").click();
+  await expect(pip.locator("#fix")).toBeVisible();
+  await page.evaluate(name => window.entries.push(name), filename(24, 25).replace("1.50", "-4.00"));
+  await pip.locator(".reference-chart").press("F8");
+  await expect(page.locator("#coord-x")).toHaveText("25.00");
+  await expect(pip.locator(".review-focus")).toContainText("11:24");
+  await expect(pip.locator("select").first()).toHaveValue("0");
+  await expect(pip.locator("#fix")).toBeVisible();
+  await page.locator(".batch-bar button").first().click();
+  await expect(pip.locator(".review-focus")).toContainText("11:12");
+  await expect(pip.locator("select").first()).toHaveValue("1");
+  await page.locator(".batch-bar button").last().press("Enter");
+  await expect(pip.locator("#fix, .review-focus")).toHaveCount(0);
+  await expect(page.locator("#fix")).toHaveCount(0);
 });

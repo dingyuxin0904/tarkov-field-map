@@ -310,3 +310,21 @@ test("matches schematic sites to projected coordinates, tile paths and local hei
     assert.equal(map.floors[map.floorAt({ x, y, z })].code, code, key);
   }
 });
+
+test("keeps older PNGs and looks up file metadata only for tied timestamps", async () => {
+  let reads = 0;
+  const file = (name, lastModified) => ({
+    kind: "file", name,
+    async getFile() { reads++; return { lastModified }; },
+  });
+  const files = [
+    file(frame.replace("07-09", "07-08"), 300),
+    file(frame.replace("12.25", "11.25"), 100),
+    file(frame, 200),
+  ];
+  const snapshot = await folderSnapshot({ values: () => files.values() }, new AbortController().signal);
+  const result = reviewBatch(snapshot, atlas.get("woods"));
+  assert.equal(reads, 2);
+  assert.deepEqual(result.entries.map(p => p.x), [12.25, 11.25, 12.25]);
+  assert.equal(files.length, 3);
+});

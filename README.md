@@ -68,12 +68,25 @@ In supported desktop browsers the folder stays available in memory. Open
 the review dialog and click **Review latest** to read it again. **Disconnect**,
 changing maps or reloading drops the handle. The fallback picker requires a
 fresh selection each time. Closing the batch bar clears that map's capture.
+Old screenshots can stay in place. The viewer checks file modification
+times only when multiple filenames have the same capture time.
+
+In **Review capture**, click **Set shortcut** and press a key such as F8
+or Shift + R. The browser remembers this choice. With the main map or
+floating map focused after a raid, press the shortcut for one more scan.
+It ignores typing, open dialogs and held-key repeats. If the game has focus,
+the map receives no key event. No global keyboard listener is installed.
+Use **Remove shortcut** to clear the saved key.
 
 On desktop Edge or Chrome, use **Floating map** to open a separate reference
 view. Try localhost or HTTPS. The browser controls window placement and
 exclusive fullscreen applications can obscure the window. Pan, zoom, filter
-extractions and switch floors independently. The floating view has no review
-markers, personal pins or shared camera. Changing maps closes the window.
+extractions and switch floors independently. **Show the review point on
+the floating map** is off by default. Enable it in **Review capture** to
+center each selected post-raid sample in both views. Click the floating
+timestamp to return to its floor and location. Personal pins and camera
+controls remain separate. Changing maps closes the window and turns off
+sharing.
 
 ## Coverage and interpretation
 

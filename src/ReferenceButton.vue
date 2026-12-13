@@ -4,8 +4,8 @@ import { PictureInPicture2, X } from "@lucide/vue";
 import ReferencePlan from "./ReferencePlan.vue";
 import { t } from "./language.js";
 
-defineProps({ initialFloor: Number, initialFaction: String });
-const emit = defineEmits(["notice"]);
+defineProps({ initialFloor: Number, initialFaction: String, capture: Object, notice: String });
+const emit = defineEmits(["notice", "shortcut"]);
 const target = shallowRef(null);
 let disposed = false;
 let opening = false;
@@ -31,7 +31,10 @@ async function toggle() {
       if (style.href) copy.href = style.href;
       doc.head.append(copy);
     }
+    const onKey = event => emit("shortcut", event);
+    doc.addEventListener("keydown", onKey);
     pip.addEventListener("pagehide", () => {
+      doc.removeEventListener("keydown", onKey);
       if (target.value === pip) target.value = null;
     }, { once: true });
     target.value = pip;
@@ -56,6 +59,6 @@ onBeforeUnmount(() => {
     <span>{{ t(target ? "Close floating map" : "Floating map") }}</span>
   </button>
   <Teleport v-if="target" :to="target.document.body">
-    <ReferencePlan :initial-floor="initialFloor" :initial-faction="initialFaction" />
+    <ReferencePlan :initial-floor="initialFloor" :initial-faction="initialFaction" :capture="capture" :notice="notice" />
   </Teleport>
 </template>

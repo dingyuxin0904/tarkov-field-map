@@ -1,5 +1,15 @@
 // Place names and floor labels not covered by the public translations.
 export const atlasLanguage = {
+  "Review shortcut": "复盘快捷键", "Set shortcut": "设置按键", "Remove shortcut": "清除快捷键",
+  "Press a key…": "请按键…", "Try F8 or Shift + R. Esc cancels.": "例如 F8 或 Shift + R，按 Esc 取消。",
+  "Choose F2, F4, F7–F9, Insert, Pause, Scroll Lock, a letter or a digit. Shift is optional.":
+    "支持 F2、F4、F7 至 F9、Insert、Pause、Scroll Lock、字母和数字，可搭配 Shift。",
+  "Show the review point on the floating map": "在悬浮地图同步显示复盘点",
+  "After the raid, focus either map and press once to review the latest capture.":
+    "对局结束后，点击主地图或悬浮地图，再按快捷键复盘最新截图。",
+  "Review": "复盘", "Review refreshed.": "已刷新截图复盘。",
+  "Shortcut saved for this page only.": "快捷键仅在当前页面有效。",
+  "Select a screenshot folder in the main map first.": "请先在主地图选择截图目录。",
   "Doors & passages": "门与通道", "Schematic": "局部示意图", "Passage sketch": "通道示意",
   "Online detail": "在线详图", "Plant rooftops": "水处理厂屋顶", "Chalet lower basement": "大别墅地下二层",
   "Basement and side tunnel": "地下室与侧面隧道", "Second floor": "二层",
@@ -13,8 +23,8 @@ export const atlasLanguage = {
   "Disconnect": "解除绑定", "Review latest": "复盘最新截图", "Checking filenames…": "正在检查文件名…",
   "Choose a folder or several PNGs. Check the map first. Coordinates can overlap between locations.":
     "选择目录或多张 PNG，自动显示最新有效截图。不同地图的坐标可能重叠，请先确认地图。",
-  "One scan per click. Names and timestamps only. No monitoring, deletion or uploads.":
-    "每次点击仅检查一次文件名和时间，不监听、不删除、不上传。",
+  "One scan per request. Names and timestamps only. No monitoring, deletion or uploads.":
+    "每次操作仅检查一次文件名和时间，不监听、不删除、不上传。",
   "No captures within this map.": "截图坐标都在本地图范围外，请检查所选地图。",
   "No valid raid screenshots found.": "没有找到带有效坐标的游戏截图。",
   "Folder unavailable. Choose it again or select PNG files.": "目录不可用，请重新选择目录或直接选择 PNG 文件。",

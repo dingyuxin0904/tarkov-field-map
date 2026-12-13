@@ -2,6 +2,20 @@
 
 ## 2026-12-13
 
+### Focused shortcut and optional post-raid markers
+
+- Added a locally saved review shortcut for either focused map document.
+  A key press requests one scan of an explicitly selected folder. Input
+  fields, held keys, open dialogs and other applications are excluded.
+- Preserved existing screenshots. Unique filename times need no file object.
+  Duplicated times use modification times to order the captures.
+- Added an opt-in review point in the floating view with the selected time,
+  floor and a recenter control. No global hotkeys, automated in-raid tracking
+  or file deletion. Changing maps resets the sharing choice.
+- Passed 18 Node tests and 26 Playwright tests. Verified an F8 refresh in
+  a native Edge picture-in-picture window with a simulated screenshot folder.
+  No game session, real screenshots or external server was used.
+
 ### Map review, floating reference and post-raid batches
 
 - Compared the other twelve locations with the community maps in the

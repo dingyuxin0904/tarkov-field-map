@@ -51,9 +51,11 @@ movement data between captures in that method.
 
 This viewer uses a [read-only directory picker](https://developer.mozilla.org/en-US/docs/Web/API/Window/showDirectoryPicker)
 for a single user-requested post-raid scan. The directory handle stays in
-memory only for the current map. Each further scan requires another click.
-There is no automatic capture, log access, background timer, deletion or
-transfer of review markers to the [reference window](https://developer.chrome.com/docs/web-platform/document-picture-in-picture/).
+memory only for the current map. Each further scan requires a click or a
+configured shortcut with a map window focused. A user can opt in to display
+the selected post-raid sample in the [reference window](https://developer.chrome.com/docs/web-platform/document-picture-in-picture/).
+The viewer does not register global keys, capture screenshots, read logs,
+poll directories or delete files.
 A community site's implementation does not establish authorization by BSG.
 See the [license agreement](https://www.escapefromtarkov.com/legals/license_agreement)
 and the [upstream usage restrictions](https://github.com/the-hideout/tarkov-dev-svg-maps/blob/5a8b6115d1c0cf56f2ebaac1a96fa5ae3074d178/README.md).

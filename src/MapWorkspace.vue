@@ -29,6 +29,7 @@ const isFactory = map.key === "factory";
 const pinKey = "tarkov-field-map." + map.key + ".pins.v1";
 const chart = ref(null);
 const review = ref(null);
+const shareReview = ref(false);
 const selectedFloor = ref(props.lastCapture?.floor ?? ground);
 const selected = ref(null);
 const capture = ref(props.lastCapture || null);
@@ -198,7 +199,8 @@ function handleWheel(event) {
   if (floors[index]) chooseFloor(index);
 }
 
-function onEscape(event) {
+function onMapKey(event) {
+  review.value?.handleShortcut(event);
   if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
   placingPin.value = false;
   selected.value = null;
@@ -213,11 +215,11 @@ async function toggleFullscreen() {
   else await document.documentElement.requestFullscreen();
 }
 onMounted(() => {
-  document.addEventListener("keydown", onEscape);
+  document.addEventListener("keydown", onMapKey);
   document.addEventListener("fullscreenchange", syncFullscreen);
 });
 onUnmounted(() => {
-  document.removeEventListener("keydown", onEscape);
+  document.removeEventListener("keydown", onMapKey);
   document.removeEventListener("fullscreenchange", syncFullscreen);
   clearTimeout(timer);
 });
@@ -234,7 +236,8 @@ onUnmounted(() => {
     </div>
     <MapPicker />
     <div class="header-actions">
-      <ReferenceButton :initial-floor="selectedFloor" :initial-faction="faction" @notice="notify" />
+      <ReferenceButton :initial-floor="selectedFloor" :initial-faction="faction" @notice="notify"
+        :capture="shareReview ? capture : null" :notice="notice" @shortcut="review?.handleShortcut($event)" />
       <button id="review-button" class="primary" :title="t('Post-raid review')" @click="review.open()"><ScanLine :size="17" />{{ t("Review capture") }}</button>
       <span class="divider"></span>
       <label class="language">
@@ -331,5 +334,5 @@ onUnmounted(() => {
       <div v-if="displayed.tiles && tileStatus" class="tile-warning" role="status">{{ t(tileStatus) }}</div>
     </section>
   </main>
-  <CaptureReview ref="review" @capture="reviewCapture" />
+  <CaptureReview ref="review" v-model:share="shareReview" @capture="reviewCapture" @notice="notify" />
 </template>
