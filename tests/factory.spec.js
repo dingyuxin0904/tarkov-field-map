@@ -4,7 +4,7 @@ async function openMap(page) {
   await page.goto("/");
   await page.getByRole("combobox").selectOption("en");
   await expect(page.getByRole("status")).toHaveText("Drag to pan · Scroll to zoom", { timeout: 15000 });
-  await expect(page.locator("#chart")).toHaveAttribute("data-mode", "3d");
+  await expect(page.locator("#art #Ground_Floor")).toBeVisible();
 }
 
 test("switches languages on a small screen and retains floor, pins and selection", async ({ page }) => {
@@ -52,25 +52,16 @@ test("reviews screenshots and explains invalid filenames in Chinese", async ({ p
   await expect(page.locator("#fix")).toBeVisible();
 });
 
-test("renders 3D, rotates, changes floors and retains 2D pointer and keyboard controls", async ({ page }) => {
+test("changes floors and supports pointer and keyboard navigation", async ({ page }) => {
   await openMap(page);
   const chart = page.locator("#chart");
-  await expect(page.locator("canvas.scene")).toBeVisible();
-  const initialAngle = await chart.getAttribute("data-angle");
   const box = await chart.boundingBox();
   const x = box.x + 110, y = box.y + 125;
   await page.mouse.move(x, y);
-  await page.mouse.down({ button: "right" });
-  await page.mouse.move(x + 120, y + 40, { steps: 3 });
-  await page.mouse.up({ button: "right" });
-  await expect(chart).not.toHaveAttribute("data-angle", initialAngle);
-  await chart.press("Home");
-  await expect(chart).toHaveAttribute("data-angle", initialAngle);
   await page.keyboard.down("Alt");
   await page.mouse.wheel(0, -120);
   await page.keyboard.up("Alt");
   await expect(page.getByRole("button", { name: "Second floor", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "2D view" }).click();
   await expect(page.locator("#art #Second_Floor")).toBeVisible();
   await expect(page.locator("#art #Basement")).toBeHidden();
   await page.getByRole("button", { name: "Tunnels", exact: true }).click();
@@ -96,50 +87,49 @@ test("renders 3D, rotates, changes floors and retains 2D pointer and keyboard co
   const beforeWheel = await plan.getAttribute("viewBox");
   await page.mouse.wheel(0, -120);
   await expect(plan).not.toHaveAttribute("viewBox", beforeWheel);
-  await page.getByRole("button", { name: "3D view" }).click();
-  await expect(chart).toHaveAttribute("data-mode", "3d");
   await expect(chart).toHaveAccessibleName("Factory floor plan · Tunnels");
 });
 
-test("renders each 3D level and switches hardware detail at inspection scale", async ({ page }) => {
-  const errors = [];
-  page.on("pageerror", error => errors.push(error.message));
-  page.on("console", message => {
-    if (message.type() === "error") errors.push(message.text());
-  });
-  // Count triangles submitted by the real renderer, including the first frame
-  // after a floor change. No production debug API or GPU pixel readback needed.
-  await page.addInitScript(() => {
-    const gl = WebGL2RenderingContext.prototype;
-    const draw = gl.drawElements;
-    window.indexCounts = [];
-    gl.drawElements = function (mode, count, ...args) {
-      if (mode === this.TRIANGLES) window.indexCounts.push(count);
-      return draw.call(this, mode, count, ...args);
-    };
+test("renders the original SVG walls and obstacles on each floor with a single plan request", async ({ page }) => {
+  const plans = [];
+  page.on("request", request => {
+    if (new URL(request.url()).pathname.endsWith("/factory.svg")) plans.push(request.url());
   });
   await openMap(page);
+  await expect(page.locator("canvas, .switch")).toHaveCount(0);
   const chart = page.locator("#chart");
-  const largestBatch = () => page.evaluate(() => Math.max(0, ...window.indexCounts));
-  const reset = () => page.evaluate(() => { window.indexCounts.length = 0; });
-  await expect.poll(largestBatch).toBeGreaterThan(0);
-  const overview = await largestBatch();
-  await reset();
+  const plan = chart.locator("svg.plan");
+  const initial = await plan.getAttribute("viewBox");
+  for (const [name, layer, walls] of [
+    ["Ground floor", "Ground_Floor", "Wall"],
+    ["Second floor", "Second_Floor", "Wall-2"],
+    ["Third floor", "Third_Floor", "Wall-3"],
+    ["Tunnels", "Basement", "Wall-b"],
+  ]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    const active = plan.locator("#" + layer);
+    await expect(active).toHaveCSS("opacity", "1");
+    // Horizontal and vertical paths can have a zero-area bounding box.
+    // Check visibility on the group and inspect the actual painted paths.
+    const group = active.locator("#" + walls);
+    await expect(group).toBeVisible();
+    const paint = await group.locator("path").evaluateAll(paths => paths
+      .filter(path => path.getTotalLength() > 0)
+      .map(path => {
+        const style = getComputedStyle(path);
+        return { filled: style.fill !== "none", stroked: style.stroke !== "none" && parseFloat(style.strokeWidth) > 0 };
+      }));
+    expect(paint.length).toBeGreaterThan(0);
+    if (walls === "Wall-b") expect(paint.every(path => path.filled)).toBe(true);
+    else expect(paint.every(path => !path.filled && path.stroked)).toBe(true);
+    await expect(plan).toHaveAttribute("viewBox", initial);
+  }
+  expect(plans).toHaveLength(1);
   for (let i = 0; i < 9; i++) await chart.press("+");
   await expect(chart).toHaveAttribute("data-zoom", "12");
   await expect(page.getByRole("button", { name: "Zoom in" })).toBeDisabled();
-  await expect.poll(largestBatch).toBeGreaterThan(overview);
-  for (const name of ["Third floor", "Second floor", "Tunnels", "Ground floor"]) {
-    await reset();
-    await page.getByRole("button", { name, exact: true }).click();
-    await expect(chart).toHaveAccessibleName("Factory floor plan · " + name);
-    await expect.poll(largestBatch).toBeGreaterThan(0);
-    await expect(chart).toHaveAttribute("data-mode", "3d");
-  }
-  await reset();
   await chart.press("Home");
-  await expect.poll(largestBatch).toBe(overview);
-  expect(errors).toEqual([]);
+  await expect(plan).toHaveAttribute("viewBox", initial);
 });
 
 test("filters layers and navigates from search results to exits, transits and resources", async ({ page }) => {
@@ -199,17 +189,10 @@ test("uses world coordinates for marker detail, search, and saved pins", async (
   await expect(page.locator("#pins button")).toHaveCount(0);
 });
 
-test("falls back to the interactive plan without WebGL", async ({ page }) => {
-  await page.addInitScript(() => {
-    const getContext = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
-      return type === "webgl2" ? null : getContext.call(this, type, ...args);
-    };
-  });
+test("shows the plan directly in Chinese without view mode controls", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#art #Ground_Floor")).toBeVisible();
-  await expect(page.locator("#chart")).toHaveAttribute("data-mode", "2d");
-  await expect(page.getByRole("button", { name: "三维视图" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /三维视图|平面视图|方向复位/ })).toHaveCount(0);
   await page.getByRole("button", { name: "3 号门", exact: true }).click();
   await expect(page.locator(".point-card")).toContainText("PMC / Scav");
 });

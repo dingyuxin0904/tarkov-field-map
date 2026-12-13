@@ -2,7 +2,21 @@
 
 ## 2026-12-13
 
-### Procedural model refinement
+### 2D floor plan only
+
+- Removed the 3D viewer, procedural models, camera controls, Three.js dependency
+  and renderer bundles. The app now opens directly on the ground-floor SVG.
+- Fixed the ground-floor wall group inheriting the fill for solid obstacles.
+  Open wall paths now use strokes only, with adjusted contrast and line weight.
+  The original artwork and point coordinates remain unchanged.
+- Retained four floors, 12× zoom, bilingual search, layer filters, local pins
+  and manual capture review. The ground floor stays dimmed on other levels.
+- Verified the production build, 8 Node tests and 9 browser tests in Edge.
+  Coverage includes a single SVG request, wall rendering across all floors,
+  pan, zoom, mobile layout, marker selection, pin storage and capture review.
+- Production deployment remains pending separate approval.
+
+### Procedural model refinement (superseded)
 
 - Kept the Vue and Three.js map independent of the Blender study. The browser
   builds the structures from the existing plan and an original texture atlas.
@@ -24,7 +38,7 @@
   including all four 3D levels, zoom detail, 2D fallback and capture review.
   Deployment still requires separate approval.
 
-### Factory 3D map
+### Factory 3D map (superseded)
 
 - Rebuilt the map interface with a Three.js cutaway and a switchable SVG plan.
   The four levels share camera controls, point selection and local storage.

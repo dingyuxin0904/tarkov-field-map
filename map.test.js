@@ -6,7 +6,6 @@ import { readCapture, project, unproject, containsPosition, floorAt, width, heig
 import { categories, matches, points } from "./src/points.js";
 import { t } from "./src/language.js";
 import { planePoint, screenPoint } from "./src/useMapViewport.js";
-import { createKit, furnishFactory } from "./src/industrialKit.js";
 import { createMapServer } from "./server.mjs";
 
 const frame = "2026-02-03[07-09]_12.25, -1.50, -28.75_0, 0, 0, 1_12.00 (0).png";
@@ -59,36 +58,16 @@ test("keeps Factory routes and spawn references searchable, translated and withi
   assert.equal(points.find(item => matches(item, "office window")).floor, 3);
 });
 
-test("projects and recovers positions after pan, zoom, rotation and tilt", () => {
-  for (const [yaw, pitch, scale] of [[0, Math.PI / 2, 0.55], [0.54, 0.73, 6], [-1.06, 1.08, 8], [3.5, 0.36, 51]]) {
-    const view = { u: 48.5, v: 81, w: 925, h: 670, yaw, pitch, scale };
+test("projects and recovers positions after panning and zooming the floor plan", () => {
+  for (const [u, v, scale] of [[0, 0, 0.55], [48.5, 81, 6], [width, height, 12], [21, 17, 51]]) {
+    const view = { u, v, w: 925, h: 670, scale };
+    assert.deepEqual(screenPoint(view, { u, v }), { x: view.w / 2, y: view.h / 2 });
     for (const point of points) {
       const { x, y } = screenPoint(view, point);
       const restored = unproject(planePoint(view, x, y));
       assert.ok(Math.hypot(restored.x - point.x, restored.z - point.z) < 1e-9);
     }
   }
-});
-
-test("builds a single finite indexed Factory mesh with optional close-up detail", () => {
-  const kit = createKit();
-  furnishFactory(kit);
-  kit.stairs(1, 2, 3, 4);
-  kit.railing(1, 2, 1, 2, 0);
-  const mesh = kit.finish(null);
-  const { geometry, material } = mesh;
-  const { position, normal, color, uv } = geometry.attributes;
-  assert.ok(mesh.isMesh && !Array.isArray(material));
-  assert.equal(geometry.groups.length, 0);
-  assert.ok(position.array.every(Number.isFinite));
-  for (const attribute of [normal, color, uv]) assert.equal(attribute.count, position.count);
-  assert.ok(uv.array.every(value => value >= 0 && value <= 1));
-  assert.ok(geometry.index.array.every(index => index < position.count));
-  assert.equal(geometry.index.count % 3, 0);
-  assert.equal(geometry.userData.overviewCount % 3, 0);
-  assert.ok(geometry.userData.overviewCount > 0 && geometry.userData.overviewCount < geometry.index.count);
-  geometry.dispose();
-  material.dispose();
 });
 
 let server;

@@ -6,7 +6,7 @@
 
 底图采用知识共享「署名－非商业性使用－相同方式共享 4.0 国际」许可。原作者的使用条件也包含对作弊软件的限制。[许可说明](https://creativecommons.org/licenses/by-nc-sa/4.0/) · [随附许可原文](./MAP-LICENSE.md) · [原项目使用条件](https://github.com/the-hideout/tarkov-dev-svg-maps/blob/5a8b6115d1c0cf56f2ebaac1a96fa5ae3074d178/README.md)
 
-3D 地图依据原图的楼层轮廓生成楼板、墙体与走道，并加入程序生成的材质和工业设施。改编地图沿用 CC BY-NC-SA 4.0 许可。建筑高度、设施与地面标识仅作示意。
+网页会调整楼层配色、边界轮廓和墙线粗细，便于辨认门洞和通道。调整后的地图沿用 CC BY-NC-SA 4.0 许可。
 
 ## 工厂点位
 

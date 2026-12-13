@@ -1,6 +1,6 @@
 # Tarkov Field Map
 
-Explore Factory as a four-level 3D cutaway or a 2D floor plan. Find extractions,
+Explore Factory on a four-level interactive 2D floor plan. Find extractions,
 transits, landmarks and possible loot locations. Save personal pins and review
 a post-raid screenshot using its filename. The map runs locally in the browser.
 
@@ -23,13 +23,11 @@ Set the `PORT` environment variable to choose another port.
 
 - The interface opens in Simplified Chinese. Select **English** or **简体中文**
   in the header to switch languages. The browser remembers the selection.
-- Drag to pan and scroll to zoom. In 3D, drag with the right button or hold
-  Shift while dragging to rotate and tilt. On touch screens, pinch to zoom
-  and twist with two fingers to rotate. Select a floor or hold Alt and scroll.
-  With the map focused, use the arrows, plus, minus and Home.
-- For a closer look at the central tanks, search for **Silos** and select it.
-  Zoom up to 12× and use **Hide all** in the layer panel to clear the labels.
+- Drag to pan and scroll or pinch to zoom up to 12×. Select a floor or hold
+  Alt and scroll. With the map focused, use the arrows, plus, minus and Home.
   **Fit map** restores the original view.
+- Choose **Hide all** to inspect walls, stairs and openings without resource
+  or extraction labels. **Show all** restores the point layers.
 - Choose a category to browse all floors. Use its eye button to toggle visibility.
   Search for a location, container or example item. Selecting a result switches
   floors and focuses the point. Zoom in to separate crowded markers. The list
@@ -53,10 +51,10 @@ drawers each, giving 166 individual containers. The sidebar counts locations
 across all floors. Container and loot data indicate possible spawns. Check
 the in-raid exit list and door state. Gate 0 requirements differ by source.
 
-The 3D cutaway follows the bundled SVG floor outlines. Building heights, stairs,
-equipment, pipes and surface details are schematic. Painted vessel numbers
-are illustrative and do not denote points of interest. Use 2D to inspect the source
-floor plan. The browser switches to 2D automatically if WebGL 2 is unavailable.
+The map displays the bundled Factory SVG directly. Dark lines indicate
+walls, filled shapes indicate obstacles and amber areas mark stairs. The
+ground floor remains faintly visible for reference on other levels. The
+plan reflects the credited map revision and can differ from the current game.
 See [data sources and limitations](./public/CREDITS.md).
 
 ## Coordinate interpretation
@@ -82,7 +80,7 @@ and [game license agreement](https://www.escapefromtarkov.com/legals/license_agr
 
 ## Development
 
-The interface uses Vue 3, Three.js, Lucide and Vite. Start a local
+The interface uses Vue 3, Lucide and Vite. Start a local
 development server with hot reload, or build the static site into `dist/`.
 
 ```sh
@@ -96,14 +94,8 @@ on the same origin as earlier releases, so existing browser pins remain availabl
 
 `map.js` contains the filename parser and Factory projection.
 `src/App.vue` coordinates map state, floor selection and local pins.
-`src/useMapViewport.js` shares camera projection and input handling between modes.
-`src/factoryScene.js` builds the cutaway on the client and caches visited floors.
-`src/industrialKit.js`, `src/siloHall.js` and `src/equipment.js` define the
-structures. `src/industrialGeometry.js` batches them into a single indexed
-mesh per floor, with the close-up parts at the end of the index buffer.
-`src/factorySurfaces.js` generates one shared texture atlas in the browser.
-`src/factoryFloor.js` draws floor wear and contact shadows from footprints.
-The viewer redraws on changes. No external model or texture service is required.
+`src/useMapViewport.js` handles panning, zooming and coordinate conversion.
+`src/FactoryArtwork.vue` loads the SVG once and switches its floor groups.
 `src/points.js` combines the local resource snapshot with routes and landmarks.
 `src/MapMarkers.vue` handles projected labels and collision checks.
 
@@ -121,6 +113,6 @@ such as `fix: preserve the last valid capture`.
 
 ## Attribution
 
-The bundled SVG and its 3D adaptation are licensed under CC BY-NC-SA 4.0.
+The bundled SVG and its presentation in the map are licensed under CC BY-NC-SA 4.0.
 See [map credits and source revisions](./public/CREDITS.md) and the
 [map license](./public/MAP-LICENSE.md).

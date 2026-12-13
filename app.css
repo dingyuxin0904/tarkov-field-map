@@ -29,7 +29,7 @@ svg { flex-shrink: 0; }
   height: 64px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between;
   background: #15191e; padding: 0 27px 0 23px; border-bottom: 1px solid var(--line); z-index: 10;
 }
-.brand, .header-actions, .language, .top-tools, .switch, .pin-tools, .pin-actions, .coordinates,
+.brand, .header-actions, .language, .top-tools, .pin-tools, .pin-actions, .coordinates,
 .group-title, .layer-row, .point-kicker, .point-card footer, .hint, .hint span, .scale, .credits {
   display: flex; align-items: center;
 }
@@ -95,10 +95,14 @@ button.row:not(.layer-row .row) { width: 100%; border-radius: 5px; }
 #chart { position: absolute; isolation: isolate; inset: 0; outline: 0; cursor: grab; touch-action: none; user-select: none; }
 #chart:active { cursor: grabbing; }
 #chart.placing { cursor: crosshair; }
-.scene, .plan { position: absolute; width: 100%; height: 100%; inset: 0; filter: drop-shadow(0 16px 13px #03050791); }
-.plan .floor { fill: #66737c; }
-.plan .building { fill: #28343d; }
-.plan .stairs { fill: #c69a56; }
+.plan { position: absolute; width: 100%; height: 100%; inset: 0; filter: drop-shadow(0 16px 13px #03050791); }
+.plan .floor { fill: #819098; }
+.plan .floor path { stroke: #111c26; stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
+.plan .building:not(.wall) { fill: #263540; }
+/* The ground-floor wall group is also marked as a building. Its paths are open. */
+.plan .wall { fill: none; stroke: #111c26; stroke-width: var(--wall-width); stroke-linejoin: round; }
+.plan .cement { fill: #b6bfc1; }
+.plan .stairs { fill: #ffc064; }
 .markers { position: absolute; inset: 0; pointer-events: none; }
 .marker, .user-pin { position: absolute; z-index: 1; pointer-events: auto; }
 .marker {
@@ -135,10 +139,9 @@ button.row:not(.layer-row .row) { width: 100%; border-radius: 5px; }
 .surface { padding: 4px; color: #bdc6ce; }
 .surface button, .refocus { border-radius: 4px; height: 32px; min-width: 32px; gap: 6px; font-size: 13px; }
 .surface button:hover, .panel-toggle:hover, .mobile-layers:hover { background: #2a353f; }
-.switch button, .pin-tools button:first-child { padding: 0 12px; }
-.switch button { font-weight: 650; }
+.pin-tools button:first-child { padding: 0 12px; }
 .surface button[aria-pressed=true] { background: #493a25; color: #ffca6a; }
-.compass { position: absolute; top: 15px; right: 14px; width: 78px; height: 78px; }
+.compass { pointer-events: none; position: absolute; top: 15px; right: 14px; width: 78px; height: 78px; }
 .compass svg { width: 100%; height: 100%; }
 .floor-tools, .zoom-tools { position: absolute; right: 23px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .floor-tools { top: 50%; transform: translateY(-50%); }
@@ -208,8 +211,6 @@ dialog label { font-size: 13px; }
   .scrim { display: block; position: fixed; inset: 0; background: #050a1099; z-index: 4; }
   .close-side { display: flex; position: absolute; top: 10px; right: 12px; padding: 6px; }
   .mobile-layers { display: inline-flex; height: 38px; padding: 0 10px; font-size: 13px; }
-  .switch button { padding: 0 7px; height: 28px; }
-  .pin-tools { position: absolute; left: 0; top: 46px; }
   .pin-tools button:first-child { padding: 0 6px; }
   .refocus { height: 38px; }
   .zoom-tools { bottom: 17px; }

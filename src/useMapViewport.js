@@ -2,48 +2,37 @@ import { computed, onMounted, onUnmounted, ref, shallowRef } from "vue";
 import { height, project, unproject, width } from "../map.js";
 
 export const maxZoom = 12;
-const portrait = (w, h) => w < 600 && h > w * 1.3;
+const mapCenter = { u: width / 2, v: height / 2 };
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-export function screenPoint(view, point, elevation = 0) {
-  const dx = point.u - view.u, dz = point.v - view.v;
+export function screenPoint(view, point) {
   return {
-    x: view.w / 2 + view.scale * (dx * Math.cos(view.yaw) - dz * Math.sin(view.yaw)),
-    y: view.h / 2 + view.scale * ((dx * Math.sin(view.yaw) + dz * Math.cos(view.yaw)) * Math.sin(view.pitch)
-      - elevation * Math.cos(view.pitch)),
+    x: view.w / 2 + (point.u - view.u) * view.scale,
+    y: view.h / 2 + (point.v - view.v) * view.scale,
   };
 }
 
 export function planePoint(view, x, y) {
-  const dx = (x - view.w / 2) / view.scale;
-  const dz = (y - view.h / 2) / (view.scale * Math.sin(view.pitch));
   return {
-    u: view.u + dx * Math.cos(view.yaw) + dz * Math.sin(view.yaw),
-    v: view.v - dx * Math.sin(view.yaw) + dz * Math.cos(view.yaw),
+    u: view.u + (x - view.w / 2) / view.scale,
+    v: view.v + (y - view.h / 2) / view.scale,
   };
 }
 
-export function useMapViewport(chart, floor, placing, addPin) {
+export function useMapViewport(chart, placing, addPin) {
   const size = shallowRef({ w: 1, h: 1 });
-  const mode = ref("3d");
   const zoom = ref(1);
-  const center = ref({ u: 62, v: 65 });
-  const angle = ref(null);
-  const tilt = ref(null);
+  const center = shallowRef(mapCenter);
   const pointers = new Map();
   let anchor;
   let observer;
 
   const view = computed(() => {
     const { w, h } = size.value;
-    const three = mode.value === "3d";
-    const tall = portrait(w, h);
-    const yaw = three ? angle.value ?? (tall ? -1.06 : 0.54) : 0;
-    const pitch = three ? tilt.value ?? (tall ? 1.08 : 0.73) : Math.PI / 2;
     const availableWidth = w - (w < 600 ? 36 : 92);
-    const scale = Math.max(0.1, Math.min(availableWidth / (three ? (tall ? 144 : 182) : 140),
-      (h - (w < 600 ? 120 : 96)) / (three ? (tall ? 173 : 121) : 148))) * zoom.value;
-    return { ...center.value, w, h, scale, yaw, pitch, floor: floor.value };
+    const availableHeight = h - (w < 600 ? 120 : 96);
+    const scale = Math.max(0.1, Math.min(availableWidth / 140, availableHeight / 148)) * zoom.value;
+    return { ...center.value, w, h, scale };
   });
 
   function setCenter(u, v) {
@@ -52,9 +41,7 @@ export function useMapViewport(chart, floor, placing, addPin) {
 
   function fit() {
     zoom.value = 1;
-    angle.value = null;
-    tilt.value = null;
-    center.value = mode.value === "3d" ? { u: 62, v: 65 } : { u: width / 2, v: height / 2 };
+    center.value = mapCenter;
   }
 
   function focusPoint(point) {
@@ -81,15 +68,15 @@ export function useMapViewport(chart, floor, placing, addPin) {
   }
 
   function start(event) {
-    if (event.button !== 0 && event.button !== 2) return;
+    if (event.button !== 0 || pointers.size >= 2) return;
     chart.value.setPointerCapture(event.pointerId);
     const point = local(event);
     pointers.set(event.pointerId, point);
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
-      anchor = { distance: Math.hypot(a.x - b.x, a.y - b.y), rotation: Math.atan2(b.y - a.y, b.x - a.x) };
+      anchor = { distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
     } else {
-      anchor = { ...point, view: view.value, rotate: event.button === 2 || event.shiftKey };
+      anchor = { ...point, view: view.value };
     }
   }
 
@@ -100,26 +87,19 @@ export function useMapViewport(chart, floor, placing, addPin) {
     if (pointers.size === 2 && anchor.distance) {
       const [a, b] = [...pointers.values()];
       const distance = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
-      const rotation = Math.atan2(b.y - a.y, b.x - a.x);
-      if (mode.value === "3d") angle.value = view.value.yaw + rotation - anchor.rotation;
       zoomBy(distance / anchor.distance, (a.x + b.x) / 2, (a.y + b.y) / 2);
-      anchor = { distance, rotation };
+      anchor = { distance };
       return;
     }
     if (pointers.size !== 1 || !anchor.view) return;
-    const { x, y, view: origin, rotate } = anchor;
-    if (rotate && mode.value === "3d") {
-      angle.value = origin.yaw + (point.x - x) * 0.007;
-      tilt.value = clamp(origin.pitch + (point.y - y) * 0.006, 0.36, 1.48);
-    } else {
-      const target = planePoint(origin, origin.w / 2 + x - point.x, origin.h / 2 + y - point.y);
-      setCenter(target.u, target.v);
-    }
+    const { x, y, view: origin } = anchor;
+    const target = planePoint(origin, origin.w / 2 + x - point.x, origin.h / 2 + y - point.y);
+    setCenter(target.u, target.v);
   }
 
   function end(event) {
     if (!pointers.delete(event.pointerId)) return;
-    if (placing.value && event.type === "pointerup" && !anchor.rotate && anchor.view) {
+    if (placing.value && event.type === "pointerup" && anchor.view) {
       const { x, y } = local(event);
       if (Math.hypot(x - anchor.x, y - anchor.y) < 6) addPin(unproject(planePoint(view.value, x, y)));
     }
@@ -150,5 +130,5 @@ export function useMapViewport(chart, floor, placing, addPin) {
   });
   onUnmounted(() => observer.disconnect());
 
-  return { view, mode, zoom, fit, focusPoint, zoomBy, wheel, start, move, end, keydown, angle };
+  return { view, zoom, fit, focusPoint, zoomBy, wheel, start, move, end, keydown };
 }
