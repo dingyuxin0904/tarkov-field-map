@@ -2,14 +2,17 @@
 import { computed, ref } from "vue";
 import { ArrowLeft, Eye, EyeOff, Layers, MapPin, MapPinPlus, Search, Undo2, X, ExternalLink } from "@lucide/vue";
 import { floors } from "../map.js";
-import { categories, matches, points } from "./points.js";
+import { categories, exitFilters, forFaction, matches } from "./points.js";
+import { symbols } from "./factoryDetails.js";
+import OpeningSymbol from "./OpeningSymbol.vue";
 import { language, t } from "./language.js";
 import FactoryBanner from "./FactoryBanner.vue";
 
 const props = defineProps({
   hidden: Set, pins: Array, capture: Object, placing: Boolean, selected: Object, floor: Number,
+  locations: Array, faction: String,
 });
-defineEmits(["select", "toggle", "all", "place", "undo", "close"]);
+defineEmits(["select", "toggle", "all", "place", "undo", "close", "filter"]);
 const tab = ref("layers");
 const category = ref("");
 const query = ref("");
@@ -18,10 +21,13 @@ const groups = [
   { title: "Resources", kinds: ["crate", "medical", "tools", "safe", "bags", "gear", "loose"] },
   { title: "Orientation", kinds: ["landmark"] },
 ];
-const totals = Object.fromEntries(Object.keys(categories).map(key =>
-  [key, points.filter(point => point.kind === key).length]));
+const filters = exitFilters.map(name => ({
+  name, count: forFaction(name).filter(point => point.kind === "exit").length,
+}));
+const totals = computed(() => Object.fromEntries(Object.keys(categories).map(key =>
+  [key, props.locations.filter(point => point.kind === key).length])));
 const results = computed(() => {
-  const list = category.value ? points.filter(item => item.kind === category.value) : points;
+  const list = category.value ? props.locations.filter(item => item.kind === category.value) : props.locations;
   return list.filter(item => matches(item, query.value)).sort((a, b) =>
     Number(b.floor === props.floor) - Number(a.floor === props.floor) || a.floor - b.floor);
 });
@@ -48,6 +54,15 @@ function switchTab(name) {
       <button :aria-pressed="tab === 'pins'" @click="switchTab('pins')"><MapPin :size="16" />{{ t("My pins") }}</button>
     </nav>
     <div class="sidebar-scroll">
+      <div v-if="tab === 'layers' && (!category || category === 'exit')" class="exit-filter">
+        <span>{{ t("Exit faction") }}</span>
+        <div role="group" :aria-label="t('Exit faction')">
+          <button v-for="option in filters" :key="option.name" :data-faction="option.name"
+            :aria-pressed="faction === option.name" @click="$emit('filter', option.name)">
+            {{ t(option.name) }} <small>{{ option.count }}</small>
+          </button>
+        </div>
+      </div>
       <template v-if="tab === 'pins'">
         <div class="pin-actions">
           <button class="primary" :aria-pressed="placing" @click="$emit('place')"><MapPinPlus :size="16" />{{ placing ? t("Cancel") : t("Place pin") }}</button>
@@ -70,6 +85,7 @@ function switchTab(name) {
           :aria-pressed="selected?.id === item.id" @click="$emit('select', item)">
           <component :is="categories[item.kind].icon" :size="17" :color="categories[item.kind].color" />
           <span>{{ t(item.name) }}<template v-if="item.count > 1"> × {{ item.count }}</template><em v-if="item.items">{{ item.x.toFixed(1) }} / {{ item.z.toFixed(1) }}</em></span>
+          <span v-if="item.kind === 'exit'" class="faction" :data-faction="item.faction">{{ item.factionLabel }}</span>
           <small>{{ t(floors[item.floor].code) }}</small>
         </button>
       </template>
@@ -100,6 +116,18 @@ function switchTab(name) {
       </span>
       <span class="gold">{{ t("Locate capture") }} ↗</span>
     </button>
+    <details class="map-key">
+      <summary>{{ t("Map key") }}</summary>
+      <div>
+        <span v-for="(text, type) in symbols" :key="type">
+          <svg viewBox="-1.2 -1.2 2.4 2.4" width="22" height="22" aria-hidden="true">
+            <OpeningSymbol :type="type" :width="1.95" />
+          </svg>
+          {{ t(text) }}
+        </span>
+        <span><i></i>{{ t("Stairs") }}</span>
+      </div>
+    </details>
     <a class="credits" :href="language === 'zh-CN' ? './CREDITS.zh-CN.md' : './CREDITS.md'" target="_blank" rel="noopener">
       {{ t("Map credits") }} <ExternalLink :size="13" />
     </a>

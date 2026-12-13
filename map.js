@@ -14,6 +14,8 @@ export const landmarks = [
   { name: "Office Building", x: 21, z: 39, floor: 1 },
   { name: "Med Tent", x: -18, z: -29, floor: 1 },
   { name: "Silos", x: 4.5, z: 10.5, floor: 1 },
+  { name: "Gate 2", x: 44.89, z: -53.48, floor: 1,
+    description: "Forklift-side gate. Daytime data lists a PMC exit here, but the Wiki does not confirm it. Check your raid exits." },
   { name: "Forklifts", x: 66, z: -42, floor: 1 },
   { name: "Boilers", x: 56, z: 5, floor: 1 },
   { name: "Pit", x: -1, z: 16, floor: 0 },

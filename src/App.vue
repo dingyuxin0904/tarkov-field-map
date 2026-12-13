@@ -8,11 +8,12 @@ import {
 import { containsPosition, floorAt, floors } from "../map.js";
 import CaptureReview from "./CaptureReview.vue";
 import FactoryArtwork from "./FactoryArtwork.vue";
+import FactoryDetails from "./FactoryDetails.vue";
 import MapMarkers from "./MapMarkers.vue";
 import LayerPanel from "./LayerPanel.vue";
 import PointCard from "./PointCard.vue";
 import { language, setLanguage, t } from "./language.js";
-import { categories, points } from "./points.js";
+import { categories, forFaction } from "./points.js";
 import { maxZoom, useMapViewport } from "./useMapViewport.js";
 
 const pinKey = "tarkov-field-map.factory.pins.v1";
@@ -23,6 +24,8 @@ const selected = ref(null);
 const capture = ref(null);
 const placingPin = ref(false);
 const saved = ref(loadPins());
+const faction = ref("All");
+const locations = computed(() => forFaction(faction.value));
 const hidden = ref(new Set());
 const panel = ref(!matchMedia("(max-width: 760px)").matches);
 const fullscreen = ref(false);
@@ -37,7 +40,7 @@ const floor = computed(() => floors[selectedFloor.value]);
 const pins = computed(() => saved.value.map((pin, index) =>
   ({ ...pin, id: "pin-" + index, kind: "pin", name: "Pin", number: index + 1 })));
 const floorPins = computed(() => pins.value.filter(pin => pin.floor === selectedFloor.value));
-const filtered = computed(() => points.filter(item =>
+const filtered = computed(() => locations.value.filter(item =>
   item.floor === selectedFloor.value && !hidden.value.has(item.kind)));
 const planBox = computed(() => {
   const { w, h, scale, u, v } = view.value;
@@ -132,6 +135,13 @@ function reviewCapture(value) {
   selectPoint(capture.value);
 }
 
+function changeFaction(value) {
+  faction.value = value;
+  if (selected.value?.kind === "exit") {
+    selected.value = locations.value.find(item => item.id === selected.value.id) || null;
+  }
+}
+
 function toggleLayer(kind) {
   if (hidden.value.has(kind)) hidden.value.delete(kind);
   else hidden.value.add(kind);
@@ -199,7 +209,8 @@ onUnmounted(() => {
   </header>
   <main>
     <div v-if="panel" class="scrim" @click="panel = false"></div>
-    <LayerPanel v-show="panel" :hidden="hidden" :pins="pins" :capture="capture" :placing="placingPin"
+    <LayerPanel v-show="panel" :faction="faction" :locations="locations" @filter="changeFaction"
+      :hidden="hidden" :pins="pins" :capture="capture" :placing="placingPin"
       :floor="selectedFloor" :selected="selected" @toggle="toggleLayer" @all="toggleAll" @select="selectPoint"
       @place="togglePlacement" @undo="removePin(floorPins.at(-1))" @close="panel = false" />
     <section class="workspace" :aria-label="t('Interactive Factory floor plan')">
@@ -212,6 +223,7 @@ onUnmounted(() => {
         @pointerdown="start" @pointermove="move" @pointerup="end" @pointercancel="end" @lostpointercapture="end">
         <svg class="plan" :style="{ '--wall-width': wallWidth }" :viewBox="planBox" :width="view.w" :height="view.h">
           <FactoryArtwork :floor="selectedFloor" @ready="ready = true" @error="notice = 'Floor plan could not load. Reload to try again.'" />
+          <FactoryDetails v-if="ready" :floor="selectedFloor" />
         </svg>
         <MapMarkers v-if="ready" :view="view" :points="filtered" :pins="floorPins" :selected="selected"
           :capture="capture?.floor === selectedFloor ? capture : null" :placing="placingPin" @select="selectPoint" />

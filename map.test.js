@@ -3,7 +3,8 @@ import { after, before, test } from "node:test";
 import { once } from "node:events";
 import { build } from "vite";
 import { readCapture, project, unproject, containsPosition, floorAt, width, height, floors, landmarks } from "./map.js";
-import { categories, matches, points } from "./src/points.js";
+import { categories, forFaction, matches, points } from "./src/points.js";
+import { details, symbols } from "./src/factoryDetails.js";
 import { t } from "./src/language.js";
 import { planePoint, screenPoint } from "./src/useMapViewport.js";
 import { createMapServer } from "./server.mjs";
@@ -56,6 +57,47 @@ test("keeps Factory routes and spawn references searchable, translated and withi
   }
   assert.equal(points.find(item => matches(item, "3号门")).name, "Gate 3");
   assert.equal(points.find(item => matches(item, "office window")).floor, 3);
+});
+
+test("filters exits by side, preserves other layers and projects both Gate 3 centers", () => {
+  const exits = side => forFaction(side).filter(point => point.kind === "exit");
+  assert.equal(exits("All").length, 8);
+  const shared = ["Gate 3", "Smugglers' Passage"];
+  const others = points.filter(point => point.kind !== "exit");
+  for (const [side, unique] of [
+    ["PMC", ["Gate 0", "Courtyard Gate", "Med Tent Gate", "Cellars"]],
+    ["Scav", ["Camera Bunker Door", "Office Window"]],
+  ]) {
+    assert.deepEqual(exits(side).map(point => point.name).sort(), [...unique, ...shared].sort());
+    assert.deepEqual(forFaction(side).filter(point => point.kind !== "exit"), others);
+    const gate = exits(side).find(point => point.name === "Gate 3");
+    const center = side === "PMC" ? { x: 58.43, z: 63.3 } : { x: 58.71, z: 60.87 };
+    assert.deepEqual({ x: gate.x, z: gate.z }, center);
+    assert.deepEqual({ u: gate.u, v: gate.v }, project(center));
+  }
+  assert.equal(exits("All").find(point => point.uncertain).factionLabel, "PMC / Scav?");
+  assert.equal(points.find(point => point.name === "Gate 2").kind, "landmark");
+});
+
+test("keeps the four floor overlays in SVG space with translated opening symbols", () => {
+  for (const label of Object.values(symbols)) assert.notEqual(t(label), label);
+  const locks = [];
+  for (const { id } of floors) {
+    const { walls, openings } = details[id];
+    assert.ok(walls.length && openings.length);
+    const seen = new Set();
+    for (const [x, y, angle, span, type = "door", note] of openings) {
+      assert.ok(x > 0 && y > 0 && x < 130.81831 && y < 141.23242);
+      assert.ok([0, 90].includes(angle) && span > 0 && symbols[type]);
+      assert.ok(!seen.has(x + "," + y));
+      seen.add(x + "," + y);
+      if (type === "locked") {
+        assert.ok(note && t(note) !== note);
+        locks.push(id);
+      }
+    }
+  }
+  assert.deepEqual(locks, ["Basement", "Basement", "Ground_Floor", "Third_Floor"]);
 });
 
 test("projects and recovers positions after panning and zooming the floor plan", () => {

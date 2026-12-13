@@ -28,6 +28,11 @@ Set the `PORT` environment variable to choose another port.
   **Fit map** restores the original view.
 - Choose **Hide all** to inspect walls, stairs and openings without resource
   or extraction labels. **Show all** restores the point layers.
+- Expand **Map key** for doorways, locks, breachable doors, vaults and drops.
+  Zoom in to read individual thresholds.
+- Select **All**, **PMC** or **Scav** under **Exit faction**. This filters
+  extraction labels, counts and search results across floors. Shared sites
+  appear under either side. Transit and resource layers remain independent.
 - Choose a category to browse all floors. Use its eye button to toggle visibility.
   Search for a location, container or example item. Selecting a result switches
   floors and focuses the point. Zoom in to separate crowded markers. The list
@@ -45,13 +50,16 @@ Set the `PORT` environment variable to choose another port.
 
 ## Coverage and interpretation
 
-The Factory snapshot covers 8 extraction sites, 3 transits, 11 landmarks,
+The Factory snapshot covers 8 extraction sites, 3 transits, 12 landmarks,
 160 container locations and 75 loose-loot locations. Two cabinets have four
 drawers each, giving 166 individual containers. The sidebar counts locations
 across all floors. Container and loot data indicate possible spawns. Check
-the in-raid exit list and door state. Gate 0 requirements differ by source.
+the in-raid exit list and door state. The Wiki lists 6 PMC and 4 Scav sites,
+including Gate 3 and the conditional Smugglers' Passage in both lists. The
+question mark flags conflicting data for Scavs at the latter. Gate 2 remains
+a landmark pending confirmation.
 
-The map displays the bundled Factory SVG directly. Dark lines indicate
+The map layers schematic corrections over the bundled Factory SVG. Dark lines indicate
 walls, filled shapes indicate obstacles and amber areas mark stairs. The
 ground floor remains faintly visible for reference on other levels. The
 plan reflects the credited map revision and can differ from the current game.
@@ -96,6 +104,9 @@ on the same origin as earlier releases, so existing browser pins remain availabl
 `src/App.vue` coordinates map state, floor selection and local pins.
 `src/useMapViewport.js` handles panning, zooming and coordinate conversion.
 `src/FactoryArtwork.vue` loads the SVG once and switches its floor groups.
+`src/factoryDetails.js` stores additions in the original SVG coordinate system.
+`src/FactoryDetails.vue` draws the selected floor's corrections and `src/OpeningSymbol.vue`
+provides the same symbols for the plan and its key.
 `src/points.js` combines the local resource snapshot with routes and landmarks.
 `src/MapMarkers.vue` handles projected labels and collision checks.
 

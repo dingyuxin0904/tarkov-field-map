@@ -14,6 +14,19 @@ legibility. The adapted map retains the CC BY-NC-SA 4.0 license.
 - [Creative Commons Attribution-NonCommercial-ShareAlike 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 - [Included map license](./MAP-LICENSE.md)
 
+### Floor detail overlay
+
+On 2026-12-13 we compared the four levels with
+[RE3MR's Factory 2D map v1.7C](https://reemr.se/factory/), linked from the
+[Japanese Tarkov Wiki](https://wikiwiki.jp/eft/FACTORY). We adapted selected
+wall lines, floor boundaries, supports, doors, vaults and drops to the
+coordinate system of the bundled SVG. The overlay and adapted plan share the
+[CC BY-NC-SA 4.0 license](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+Credit goes to RE3MR and the original SVG authors. The application includes no
+copy of the reference raster. The geometry is schematic. Symbols do not report
+door state, swing direction or guaranteed access. Blank areas may still contain
+obstacles.
+
 ## Factory points of interest
 
 The 2026-12-13 snapshot uses [Tarkov.dev map data](https://json.tarkov.dev/regular/maps)
@@ -27,9 +40,21 @@ The [Factory Wiki](https://escapefromtarkov.fandom.com/wiki/Factory) and
 [Tarkov.help extraction guide](https://tarkov.help/en/map/factory/extractions)
 informed the original access notes and route selection. Points represent
 entrances or approximate triggers. The marker for Courtyard Gate is placed at
-the plan edge because the reported center is beyond the artwork. Gate 0 has
-conflicting key requirements across references. Exits, loot and access rules
-may change between raids and game versions.
+the plan edge because the reported center is beyond the artwork.
+
+The 2026-12-13 review uses the [Wiki extraction table](https://wikiwiki.jp/eft/FACTORY)
+for the eight sites and their sides. We checked the four lock locations and
+the two Gate 3 centers against [Tarkov.dev](https://json.tarkov.dev/regular/maps).
+The all-sides view retains the Scav center at Gate 3. The PMC filter uses the
+PMC center in the same bay.
+
+- The Wiki includes both sides for Smugglers' Passage. The daytime data lists
+  only PMC. We mark Scav access with a question mark. The exit requires a
+  note with code word Ark.
+- Gate 2 is present in the daytime data. The Wiki table and the RE3MR map
+  omit it from their extraction lists, so it appears as a landmark.
+- The reviewed map and Wiki do not mark a key requirement for Gate 0.
+  Other guides differ. Check the exit list and door state in each raid.
 
 ## Calibration and landmarks
 

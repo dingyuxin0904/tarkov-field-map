@@ -29,10 +29,12 @@ export function useMapViewport(chart, placing, addPin) {
 
   const view = computed(() => {
     const { w, h } = size.value;
-    const availableWidth = w - (w < 600 ? 36 : 92);
+    const compact = matchMedia("(max-width: 760px)").matches;
+    // Leave room for the floor rail even when the open sidebar narrows the chart.
+    const availableWidth = w - (compact ? 36 : 120);
     const availableHeight = h - (w < 600 ? 120 : 96);
     const scale = Math.max(0.1, Math.min(availableWidth / 140, availableHeight / 148)) * zoom.value;
-    return { ...center.value, w, h, scale };
+    return { ...center.value, w, h, scale, compact };
   });
 
   function setCenter(u, v) {

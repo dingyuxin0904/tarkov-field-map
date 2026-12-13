@@ -21,7 +21,10 @@ const nearby = computed(() => nearestLandmark(props.point));
       <span> / </span>{{ t(floors[point.floor].name) }}
       <button :aria-label="t('Close')" @click="$emit('close')"><X :size="18" /></button>
     </div>
-    <h2>{{ t(point.name) }}<span v-if="point.count > 1"> × {{ point.count }}</span><span v-if="point.number"> {{ point.number }}</span><span v-if="point.faction" class="faction">{{ point.faction }}</span></h2>
+    <h2>
+      {{ t(point.name) }}<span v-if="point.count > 1"> × {{ point.count }}</span><span v-if="point.number"> {{ point.number }}</span>
+      <span v-if="point.faction" class="faction" :data-faction="point.faction">{{ point.factionLabel }}</span>
+    </h2>
     <p v-if="point.description">{{ t(point.description) }}</p>
     <p v-if="point.kind === 'exit'">{{ t("Check the available exits in your raid.") }}</p>
     <p v-if="point.items">{{ t(point.kind === "loose" ? "Possible spawn. Items vary by raid." : "Possible container location. Availability and contents vary by raid.") }}</p>

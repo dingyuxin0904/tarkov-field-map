@@ -2,6 +2,28 @@
 
 ## 2026-12-13
 
+### Factory passage review and extraction filters
+
+- Compared the four SVG levels with [RE3MR 1.7C](https://reemr.se/factory/)
+  and the [Factory Wiki](https://wikiwiki.jp/eft/FACTORY). Added a separate
+  SVG overlay in the source coordinate system. The base file, world projection
+  and pin storage format are unchanged.
+- Corrected the west basement approach, storage room access and silo opening.
+  Added ground-floor office partitions, supports, yard and gate openings,
+  the east vestibules and the broken central divider. Reviewed the locker
+  room drop, east platform and third-floor office corridor.
+- Added 78 schematic symbols across four levels, including existing thresholds
+  that were hard to distinguish at fit scale. The map key explains doorways,
+  locks, breachable doors, vaults, drops and stairs. These edits have not been
+  surveyed in game.
+- Added All, PMC and Scav filters with matching search results, counts and
+  badges. Gate 3 uses separate trigger centers by side. Smugglers' Passage
+  shows uncertain Scav access and Gate 2 remains a landmark. See the
+  [source comparison](./public/CREDITS.md).
+- Verified 10 Node tests and 12 Edge browser tests against the production
+  build, including overlay registration, filtering and narrow screens.
+  Production deployment still needs separate approval.
+
 ### 2D floor plan only
 
 - Removed the 3D viewer, procedural models, camera controls, Three.js dependency

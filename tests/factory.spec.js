@@ -173,6 +173,87 @@ test("filters layers and navigates from search results to exits, transits and re
   await expect(page.locator(".empty-state")).toHaveText("No results");
 });
 
+test("keeps extraction labels, counts, search and selection in sync across sides", async ({ page }) => {
+  await openMap(page);
+  const filters = page.getByRole("group", { name: "Exit faction" });
+  const side = name => filters.locator('[data-faction="' + name + '"]');
+  const results = page.locator(".result-row");
+  const exits = page.locator(".marker.exit");
+  await page.locator(".layer-row .row").filter({ hasText: "Extractions" }).click();
+  await side("Scav").click();
+  await expect(results).toHaveCount(4);
+  await expect(exits).toHaveCount(1);
+  await expect(exits).toHaveAccessibleDescription("PMC / Scav");
+  await expect(exits.locator(".exit-badge")).toHaveText("PMC / Scav");
+  await results.filter({ hasText: "Office Window" }).click();
+  await expect(page.locator(".point-card .faction")).toHaveText("Scav");
+  await side("PMC").click();
+  await expect(page.locator(".point-card")).toHaveCount(0);
+  await expect(exits).toHaveCount(0);
+  await expect(results).toHaveCount(6);
+  await page.getByRole("textbox").fill("office window");
+  await expect(results).toHaveCount(0);
+  await page.getByRole("textbox").fill("3号门");
+  await results.click();
+  await expect(page.locator(".coords-action")).toHaveText("X 58.4 · Z 63.3");
+  await side("Scav").click();
+  await expect(page.locator(".coords-action")).toHaveText("X 58.7 · Z 60.9");
+  await side("All").click();
+  await page.getByRole("textbox").fill("");
+  await expect(results).toHaveCount(8);
+  await results.filter({ hasText: "Smugglers" }).click();
+  await expect(page.locator(".point-card")).toContainText("Scav?");
+  await expect(page.locator(".point-card")).toContainText("Ark");
+  await page.getByRole("combobox").selectOption("zh-CN");
+  await expect(page.locator(".point-card")).toContainText("纸条");
+  await expect(page.locator(".exit-filter")).toContainText("撤离阵营");
+});
+
+test("registers the detail overlay with each floor and keeps it visible without POIs", async ({ page }) => {
+  await openMap(page);
+  await page.getByRole("button", { name: "Hide all" }).click();
+  await page.locator(".map-key summary").click();
+  await expect(page.locator(".map-key")).toContainText("Vault opening");
+  const overlay = page.locator(".factory-details");
+  for (const [floor, id, locks, special] of [
+    ["Ground floor", "Ground_Floor", 1, "breach"],
+    ["Tunnels", "Basement", 2, "locked"],
+    ["Second floor", "Second_Floor", 0, "drop"],
+    ["Third floor", "Third_Floor", 1, "breach"],
+  ]) {
+    await page.getByRole("button", { name: floor, exact: true }).click();
+    await expect(overlay).toHaveAttribute("data-layer", id);
+    await expect(overlay.locator(".wall")).toBeVisible();
+    await expect(overlay.locator(".locked")).toHaveCount(locks);
+    await expect(overlay.locator("." + special).first()).toBeVisible();
+    await page.locator("#chart").press("+");
+    const aligned = await overlay.evaluate(el => {
+      const base = document.querySelector("#art #svg176").getScreenCTM();
+      const layer = el.getScreenCTM();
+      return ["a", "b", "c", "d", "e", "f"].every(key => Math.abs(base[key] - layer[key]) < 0.001);
+    });
+    expect(aligned).toBe(true);
+  }
+});
+
+test("keeps exit badges clear of controls on narrow screens", async ({ page }) => {
+  for (const [width, height] of [[854, 700], [320, 580], [667, 375]]) {
+    await page.setViewportSize({ width, height });
+    await openMap(page);
+    for (const [name, count] of [["Ground floor", 4], ["Tunnels", 3], ["Third floor", 1]]) {
+      await page.getByRole("button", { name, exact: true }).click();
+      const badges = page.locator(".marker.exit .exit-badge");
+      await expect(badges).toHaveCount(count);
+      const unobstructed = await badges.evaluateAll(elements => elements.every(element => {
+        const box = element.getBoundingClientRect();
+        return [box.left + 1, box.right - 1].every(x =>
+          document.elementFromPoint(x, box.top + box.height / 2)?.closest(".exit-badge") === element);
+      }));
+      expect(unobstructed, name + " at width " + width).toBe(true);
+    }
+  }
+});
+
 test("uses world coordinates for marker detail, search, and saved pins", async ({ page }) => {
   await openMap(page);
   const detail = page.locator(".coords-action");
